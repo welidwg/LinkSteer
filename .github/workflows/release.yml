@@ -30,12 +30,12 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}".TrimStart('v')
-          (Get-Content installer\AppLanes.iss) -replace '#define MyAppVersion ".*"', "#define MyAppVersion `"$tag`"" |
-            Set-Content installer\AppLanes.iss
+          (Get-Content installer\LinkSteer.iss) -replace '#define MyAppVersion ".*"', "#define MyAppVersion `"$tag`"" |
+            Set-Content installer\LinkSteer.iss
           powershell -ExecutionPolicy Bypass -File installer\publish.ps1 -Version $tag
 
       - name: Upload GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist\AppLanes-Setup-*.exe
+          files: dist\LinkSteer-Setup-*.exe
           generate_release_notes: true
