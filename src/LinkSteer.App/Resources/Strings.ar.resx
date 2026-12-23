@@ -29,4 +29,25 @@
   <data name="ExportRules" xml:space="preserve"><value>تصدير...</value></data>
   <data name="ImportRules" xml:space="preserve"><value>استيراد...</value></data>
   <data name="ChildProcessesShort" xml:space="preserve"><value>العمليات الفرعية</value></data>
+  <data name="AppsHeader" xml:space="preserve"><value>التطبيقات</value></data>
+  <data name="AddApp" xml:space="preserve"><value>+ إضافة تطبيق</value></data>
+  <data name="EmptyRules" xml:space="preserve"><value>لم تتم إضافة أي تطبيقات بعد.</value></data>
+  <data name="ActiveNow" xml:space="preserve"><value>نشطة الآن</value></data>
+  <data name="FilterAll" xml:space="preserve"><value>الكل</value></data>
+  <data name="FilterGames" xml:space="preserve"><value>الألعاب</value></data>
+  <data name="FilterRunning" xml:space="preserve"><value>قيد التشغيل</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>التحقق من التحديثات</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>تحقق الآن</value></data>
+  <data name="LaneDefault" xml:space="preserve"><value>افتراضي</value></data>
+  <data name="ChildShort" xml:space="preserve"><value>فرعي</value></data>
+  <data name="BlockShort" xml:space="preserve"><value>حظر</value></data>
+  <data name="CheckIp" xml:space="preserve"><value>فحص IP</value></data>
+  <data name="CapOff" xml:space="preserve"><value>الحد: معطل</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>فتح LinkSteer</value></data>
+  <data name="TrayToggle" xml:space="preserve"><value>تفعيل / إيقاف التوجيه</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>خروج</value></data>
+  <data name="StatusPaused" xml:space="preserve"><value>متوقف مؤقتاً</value></data>
+  <data name="StatusNoRules" xml:space="preserve"><value>لا توجد قواعد نشطة</value></data>
+  <data name="StatusOffline" xml:space="preserve"><value>الخدمة غير متصلة</value></data>
+  <data name="ActiveRulesFormat" xml:space="preserve"><value>{0} قواعد نشطة</value></data>
 </root>

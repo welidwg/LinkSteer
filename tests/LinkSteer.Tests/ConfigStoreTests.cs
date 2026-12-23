@@ -100,4 +100,51 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Equal(10.0, loadedCap.LimitGb);
         Assert.Equal(123_456, loadedCap.BaselineBytes);
     }
+
+    [Fact]
+    public void ConfigStoreMigratesFromLegacyPathWhenPrimaryMissing()
+    {
+        string legacyPath = Path.Combine(_tempDir, "AppLanes", "config.json");
+        string primaryPath = Path.Combine(_tempDir, "LinkSteer", "config.json");
+
+        var rule = new AppRule(
+            Guid.NewGuid(),
+            @"C:\Games\VALORANT.exe",
+            new AdapterRef("{G-USB}", "", "Mobile USB"),
+            IncludeChildProcesses: true,
+            FallbackBehavior.UseDefaultRoute,
+            Enabled: true);
+
+        new ConfigStore(legacyPath).Save(new LinkSteerConfig(false, [rule]));
+
+        var primaryStore = new ConfigStore(primaryPath, [legacyPath]);
+        LinkSteerConfig loaded = primaryStore.Load();
+
+        Assert.False(loaded.GlobalEnabled);
+        AppRule migrated = Assert.Single(loaded.Rules);
+        Assert.Equal(rule.ExePath, migrated.ExePath);
+        Assert.True(File.Exists(primaryPath));
+    }
+
+    [Fact]
+    public void ProfileStorePersistsExtendedSettingsAndMigratesLegacyCaps()
+    {
+        string legacyDir = Path.Combine(_tempDir, "AppLanes");
+        string primaryDir = Path.Combine(_tempDir, "LinkSteer");
+
+        var cap = new AdapterDataCap("{G-USB}", 25.0, 500_000);
+        new ProfileStore(legacyDir).SaveCaps([cap]);
+
+        var store = new ProfileStore(primaryDir, [legacyDir]);
+        AdapterDataCap migratedCap = Assert.Single(store.LoadCaps());
+        Assert.Equal(25.0, migratedCap.LimitGb);
+        Assert.Equal(500_000, migratedCap.BaselineBytes);
+        Assert.True(File.Exists(Path.Combine(primaryDir, "datacaps.json")));
+
+        var expected = new UserSettings(CheckForUpdates: false, Theme: "Light", Language: "fr", ShowAllAdapters: true);
+        store.SaveSettings(expected);
+        UserSettings loaded = store.LoadSettings();
+
+        Assert.Equal(expected, loaded);
+    }
 }

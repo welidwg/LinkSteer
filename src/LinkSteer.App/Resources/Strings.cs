@@ -37,4 +37,25 @@ public static class Strings
     public static string ExportRules => Get(nameof(ExportRules));
     public static string ImportRules => Get(nameof(ImportRules));
     public static string ChildProcessesShort => Get(nameof(ChildProcessesShort));
+    public static string AppsHeader => Get(nameof(AppsHeader));
+    public static string AddApp => Get(nameof(AddApp));
+    public static string EmptyRules => Get(nameof(EmptyRules));
+    public static string ActiveNow => Get(nameof(ActiveNow));
+    public static string FilterAll => Get(nameof(FilterAll));
+    public static string FilterGames => Get(nameof(FilterGames));
+    public static string FilterRunning => Get(nameof(FilterRunning));
+    public static string CheckUpdates => Get(nameof(CheckUpdates));
+    public static string CheckNow => Get(nameof(CheckNow));
+    public static string LaneDefault => Get(nameof(LaneDefault));
+    public static string ChildShort => Get(nameof(ChildShort));
+    public static string BlockShort => Get(nameof(BlockShort));
+    public static string CheckIp => Get(nameof(CheckIp));
+    public static string CapOff => Get(nameof(CapOff));
+    public static string TrayOpen => Get(nameof(TrayOpen));
+    public static string TrayToggle => Get(nameof(TrayToggle));
+    public static string TrayExit => Get(nameof(TrayExit));
+    public static string StatusPaused => Get(nameof(StatusPaused));
+    public static string StatusNoRules => Get(nameof(StatusNoRules));
+    public static string StatusOffline => Get(nameof(StatusOffline));
+    public static string ActiveRulesFormat => Get(nameof(ActiveRulesFormat));
 }

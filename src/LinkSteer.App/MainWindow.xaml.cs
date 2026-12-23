@@ -53,7 +53,19 @@ public partial class MainWindow : FluentWindow
         StartupCheck.IsChecked = StartupService.IsEnabled();
         _settings = _profileStore.LoadSettings();
         CheckUpdatesCheck.IsChecked = _settings.CheckForUpdates;
+        ShowAllAdaptersCheck.IsChecked = _settings.ShowAllAdapters;
+        LanguagePicker.SelectedIndex = _settings.Language switch
+        {
+            "fr" => 1,
+            "ar" => 2,
+            _ => 0
+        };
+        FlowDirection = string.Equals(_settings.Language, "ar", StringComparison.OrdinalIgnoreCase)
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
         _suppressToggleEvents = false;
+
+        VersionFooter.Text = $"v{UpdateChecker.CurrentVersion.ToString(3)}";
 
         LoadCaps();
         ApplyThemePalette(ApplicationThemeManager.GetAppTheme());
@@ -189,10 +201,10 @@ public partial class MainWindow : FluentWindow
         _suppressToggleEvents = false;
 
         StatsFooter.Text = !status.GlobalEnabled
-            ? "Paused"
+            ? Strings.StatusPaused
             : status.EngineRunning
-                ? $"{status.ActiveRuleCount} active rules"
-                : "No active rules";
+                ? Strings.ActiveRulesFormat.Replace("{0}", status.ActiveRuleCount.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+                : Strings.StatusNoRules;
 
         string stateLabel = status.GlobalEnabled ? $"Active ({status.ActiveRuleCount} rules)" : "Paused";
         string latSummary = string.Join(" | ", _adapterItems
@@ -207,7 +219,7 @@ public partial class MainWindow : FluentWindow
         ServiceDot.Fill = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
         ServiceStatusText.Text = message;
         RetryButton.Visibility = Visibility.Visible;
-        StatsFooter.Text = "Service offline";
+        StatsFooter.Text = Strings.StatusOffline;
     }
 
     private void UpdateAdapters(IReadOnlyList<NetworkAdapterInfo> adapters)
@@ -587,7 +599,15 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private void OnShowAllAdaptersChanged(object sender, RoutedEventArgs e) => RebuildAdapterViewModels();
+    private void OnShowAllAdaptersChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_suppressToggleEvents)
+        {
+            _settings = _settings with { ShowAllAdapters = ShowAllAdaptersCheck.IsChecked == true };
+            _profileStore.SaveSettings(_settings);
+        }
+        RebuildAdapterViewModels();
+    }
 
     private void OnCheckUpdatesSettingChanged(object sender, RoutedEventArgs e)
     {
@@ -647,6 +667,8 @@ public partial class MainWindow : FluentWindow
             ? ApplicationTheme.Light
             : ApplicationTheme.Dark;
         ApplicationThemeManager.Apply(next);
+        _settings = _settings with { Theme = next == ApplicationTheme.Light ? "Light" : "Dark" };
+        _profileStore.SaveSettings(_settings);
         ApplyThemePalette(next);
         RebuildRuleViewModels();
         _activeSuggestions.Clear();
@@ -720,7 +742,7 @@ public partial class MainWindow : FluentWindow
 
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsLoaded)
+        if (_suppressToggleEvents || !IsLoaded)
         {
             return;
         }
@@ -728,8 +750,11 @@ public partial class MainWindow : FluentWindow
         var culture = new CultureInfo(code);
         CultureInfo.CurrentUICulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
+        _settings = _settings with { Language = code };
+        _profileStore.SaveSettings(_settings);
         FlowDirection = code == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         ApplyLocalization();
+        RebuildAdapterViewModels();
         RebuildRuleViewModels();
     }
 
@@ -746,6 +771,19 @@ public partial class MainWindow : FluentWindow
         ImportRulesButton.Content = Strings.ImportRules;
         ShowAllAdaptersCheck.Content = Strings.ShowAllAdapters;
         AppSearchBox.PlaceholderText = Strings.SearchApps;
+        AppsHeaderText.Text = Strings.AppsHeader;
+        AddAppButton.Content = Strings.AddApp;
+        EmptyRulesHint.Text = Strings.EmptyRules;
+        ActiveNowHeaderText.Text = Strings.ActiveNow;
+        FilterAllBtn.Content = Strings.FilterAll;
+        FilterGamesBtn.Content = Strings.FilterGames;
+        FilterRunningBtn.Content = Strings.FilterRunning;
+        CheckUpdatesCheck.Content = Strings.CheckUpdates;
+        CheckUpdatesNowButton.Content = Strings.CheckNow;
+        TrayOpenMenuItem.Header = Strings.TrayOpen;
+        TrayToggleMenuItem.Header = Strings.TrayToggle;
+        TrayPanicMenuItem.Header = Strings.PanicReset;
+        TrayExitMenuItem.Header = Strings.TrayExit;
     }
 
     private void OnExportRulesClick(object sender, RoutedEventArgs e)
@@ -941,6 +979,8 @@ public partial class MainWindow : FluentWindow
         public SolidColorBrush BadgeBackground { get; }
         public bool IncludeChildProcesses { get; set; }
         public bool BlockOnDown { get; set; }
+        public string ChildLabel { get; } = Strings.ChildShort;
+        public string BlockLabel { get; } = Strings.BlockShort;
         public Visibility DownStatusVisibility { get; }
         public string DownStatusLabel { get; }
         public SolidColorBrush DownStatusBrush { get; }
@@ -995,7 +1035,7 @@ public partial class MainWindow : FluentWindow
 
             var lanes = new List<LaneOptionViewModel>
             {
-                new(rule.Id, null, "Default", !rule.Enabled, new SolidColorBrush(Color.FromRgb(0x1F, 0x6F, 0xEB)))
+                new(rule.Id, null, Strings.LaneDefault, !rule.Enabled, new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB)))
             };
             foreach (NetworkAdapterInfo a in adapters)
             {
@@ -1028,12 +1068,12 @@ public partial class MainWindow : FluentWindow
         private string _latencyText = string.Empty;
         private Visibility _latencyVisibility = Visibility.Collapsed;
         private SolidColorBrush _latencyBrush = new(Color.FromRgb(0x22, 0xC5, 0x5E));
-        private string _publicIpLabel = "Check IP";
+        private string _publicIpLabel = Strings.CheckIp;
         private Visibility _capVisibility = Visibility.Collapsed;
         private string _capText = string.Empty;
         private string _capPercentText = string.Empty;
         private double _capPercent;
-        private string _capButtonLabel = "Cap: Off";
+        private string _capButtonLabel = Strings.CapOff;
         private SolidColorBrush _capBrush = new(Color.FromRgb(0x3B, 0x82, 0xF6));
 
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -1199,7 +1239,7 @@ public partial class MainWindow : FluentWindow
             if (cap is null || cap.LimitGb <= 0)
             {
                 CapVisibility = Visibility.Collapsed;
-                CapButtonLabel = "Cap: Off";
+                CapButtonLabel = Strings.CapOff;
             }
             else
             {

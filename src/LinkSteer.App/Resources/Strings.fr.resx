@@ -29,4 +29,25 @@
   <data name="ExportRules" xml:space="preserve"><value>Exporter...</value></data>
   <data name="ImportRules" xml:space="preserve"><value>Importer...</value></data>
   <data name="ChildProcessesShort" xml:space="preserve"><value>Processus enfants</value></data>
+  <data name="AppsHeader" xml:space="preserve"><value>Applications</value></data>
+  <data name="AddApp" xml:space="preserve"><value>+ Ajouter</value></data>
+  <data name="EmptyRules" xml:space="preserve"><value>Aucune application ajoutée.</value></data>
+  <data name="ActiveNow" xml:space="preserve"><value>Actives maintenant</value></data>
+  <data name="FilterAll" xml:space="preserve"><value>Toutes</value></data>
+  <data name="FilterGames" xml:space="preserve"><value>Jeux</value></data>
+  <data name="FilterRunning" xml:space="preserve"><value>En cours</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Vérifier les mises à jour</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="LaneDefault" xml:space="preserve"><value>Par défaut</value></data>
+  <data name="ChildShort" xml:space="preserve"><value>Enfants</value></data>
+  <data name="BlockShort" xml:space="preserve"><value>Bloquer</value></data>
+  <data name="CheckIp" xml:space="preserve"><value>Voir IP</value></data>
+  <data name="CapOff" xml:space="preserve"><value>Limite : Off</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Ouvrir LinkSteer</value></data>
+  <data name="TrayToggle" xml:space="preserve"><value>Activer / Désactiver le routage</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="StatusPaused" xml:space="preserve"><value>En pause</value></data>
+  <data name="StatusNoRules" xml:space="preserve"><value>Aucune règle active</value></data>
+  <data name="StatusOffline" xml:space="preserve"><value>Service hors ligne</value></data>
+  <data name="ActiveRulesFormat" xml:space="preserve"><value>{0} règles actives</value></data>
 </root>
