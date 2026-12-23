@@ -6,6 +6,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using LinkSteer.App.Resources;
@@ -55,6 +56,7 @@ public partial class MainWindow : FluentWindow
         _suppressToggleEvents = false;
 
         LoadCaps();
+        ApplyThemePalette(ApplicationThemeManager.GetAppTheme());
         ApplyLocalization();
         LoadDiscoveredApps();
 
@@ -645,7 +647,75 @@ public partial class MainWindow : FluentWindow
             ? ApplicationTheme.Light
             : ApplicationTheme.Dark;
         ApplicationThemeManager.Apply(next);
+        ApplyThemePalette(next);
         RebuildRuleViewModels();
+        _activeSuggestions.Clear();
+        UpdateLiveRates();
+    }
+
+    private void ApplyThemePalette(ApplicationTheme theme)
+    {
+        bool dark = theme == ApplicationTheme.Dark;
+        SetBrush("LsWindowBgBrush", dark ? "#1C2128" : "#F3F6FA");
+        SetBrush("LsCardBgBrush", dark ? "#252B34" : "#FFFFFF");
+        SetBrush("LsCardBorderBrush", dark ? "#343B46" : "#D8E0EA");
+        SetBrush("LsRowBgBrush", dark ? "#1D222A" : "#F6F8FC");
+        SetBrush("LsRowBorderBrush", dark ? "#2C333E" : "#E2E8F0");
+        SetBrush("LsTrackBgBrush", dark ? "#151A21" : "#E9EEF5");
+        SetBrush("LsTrackBorderBrush", dark ? "#2F3742" : "#CFD8E3");
+        SetBrush("LsPillHoverBgBrush", dark ? "#232A35" : "#DCE3EE");
+        SetBrush("LsSecBtnBgBrush", dark ? "#282F3A" : "#EEF2F7");
+        SetBrush("LsSecBtnHoverBgBrush", dark ? "#323B48" : "#E2E8F0");
+        SetBrush("LsSecBtnBorderBrush", dark ? "#3A424E" : "#CBD5E1");
+        SetBrush("LsSecBtnFgBrush", dark ? "#C9D1D9" : "#334155");
+        SetBrush("LsMutedBtnFgBrush", dark ? "#9CA3AF" : "#475569");
+        SetBrush("LsIconTileBgBrush", dark ? "#262D38" : "#EEF2F7");
+        SetBrush("LsTextPrimaryBrush", dark ? "#F0F6FC" : "#0F172A");
+        SetBrush("LsTextSecondaryBrush", dark ? "#8B949E" : "#64748B");
+        SetBrush("LsFooterBgBrush", dark ? "#21262E" : "#EAEFF6");
+        SetBrush("LsFooterBorderBrush", dark ? "#30363D" : "#D8E0EA");
+        SetBrush("LsPopupBgBrush", dark ? "#1F242D" : "#FFFFFF");
+        SetBrush("LsChildCheckedBgBrush", dark ? "#1E3A5F" : "#DBEAFE");
+        SetBrush("LsChildCheckedBorderBrush", "#3B82F6");
+        SetBrush("LsChildCheckedFgBrush", dark ? "#93C5FD" : "#1D4ED8");
+        SetBrush("LsBlockCheckedBgBrush", dark ? "#3F1D24" : "#FEE2E2");
+        SetBrush("LsBlockCheckedBorderBrush", "#EF4444");
+        SetBrush("LsBlockCheckedFgBrush", dark ? "#FCA5A5" : "#B91C1C");
+
+        string logoUri = dark
+            ? "pack://application:,,,/Assets/linksteer-logo-dark.png"
+            : "pack://application:,,,/Assets/linksteer-logo-light.png";
+        TitleBarLogo.Source = new BitmapImage(new Uri(logoUri));
+    }
+
+    private void SetBrush(string key, string hex) =>
+        Resources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+
+    private static SolidColorBrush CreateAppBadgeBrush(string appName, bool hasIcon)
+    {
+        if (hasIcon)
+        {
+            bool dark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+            return new SolidColorBrush(dark
+                ? Color.FromRgb(0x26, 0x2D, 0x38)
+                : Color.FromRgb(0xEE, 0xF2, 0xF7));
+        }
+
+        Color[] palette =
+        [
+            Color.FromRgb(0xEF, 0x44, 0x44),
+            Color.FromRgb(0x25, 0x63, 0xEB),
+            Color.FromRgb(0xEA, 0x58, 0x0C),
+            Color.FromRgb(0x58, 0x65, 0xF2),
+            Color.FromRgb(0x16, 0xA3, 0x4A),
+            Color.FromRgb(0x08, 0x91, 0xB2)
+        ];
+        uint hash = 0;
+        foreach (char c in appName)
+        {
+            hash = (hash * 31) + char.ToUpperInvariant(c);
+        }
+        return new SolidColorBrush(palette[hash % (uint)palette.Length]);
     }
 
     private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
@@ -802,6 +872,10 @@ public partial class MainWindow : FluentWindow
         public string AppName { get; } = appName;
         public string ExePath { get; } = exePath;
         public ImageSource? Icon { get; } = icon;
+        public Visibility IconVisibility => Icon is not null ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility MonogramVisibility => Icon is null ? Visibility.Visible : Visibility.Collapsed;
+        public string Monogram => string.IsNullOrEmpty(AppName) ? "?" : char.ToUpperInvariant(AppName[0]).ToString();
+        public SolidColorBrush BadgeBackground { get; } = CreateAppBadgeBrush(appName, icon is not null);
 
         public string RateText
         {
@@ -829,6 +903,7 @@ public partial class MainWindow : FluentWindow
         public Guid RuleId { get; }
         public NetworkAdapterInfo? Adapter { get; }
         public string Label { get; }
+        public bool IsSelected { get; }
         public SolidColorBrush PillBackground { get; }
         public SolidColorBrush PillForeground { get; }
         public FontWeight PillFontWeight { get; }
@@ -838,13 +913,14 @@ public partial class MainWindow : FluentWindow
             RuleId = ruleId;
             Adapter = adapter;
             Label = label;
-            SolidColorBrush accent = activeBrush ?? new SolidColorBrush(Color.FromRgb(0x1F, 0x6F, 0xEB));
+            IsSelected = selected;
+            SolidColorBrush accent = activeBrush ?? new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
             PillBackground = selected ? accent : new SolidColorBrush(Colors.Transparent);
             bool dark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
             PillForeground = selected
                 ? new SolidColorBrush(Colors.White)
-                : new SolidColorBrush(dark ? Color.FromRgb(0x9A, 0xA3, 0xB2) : Color.FromRgb(0x4B, 0x55, 0x63));
-            PillFontWeight = selected ? FontWeights.Medium : FontWeights.Normal;
+                : new SolidColorBrush(dark ? Color.FromRgb(0x9C, 0xA3, 0xAF) : Color.FromRgb(0x47, 0x55, 0x69));
+            PillFontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
         }
     }
 
@@ -859,6 +935,10 @@ public partial class MainWindow : FluentWindow
         public string AppName { get; }
         public string ExePath { get; }
         public ImageSource? Icon { get; }
+        public Visibility IconVisibility => Icon is not null ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility MonogramVisibility => Icon is null ? Visibility.Visible : Visibility.Collapsed;
+        public string Monogram => string.IsNullOrEmpty(AppName) ? "?" : char.ToUpperInvariant(AppName[0]).ToString();
+        public SolidColorBrush BadgeBackground { get; }
         public bool IncludeChildProcesses { get; set; }
         public bool BlockOnDown { get; set; }
         public Visibility DownStatusVisibility { get; }
@@ -902,6 +982,7 @@ public partial class MainWindow : FluentWindow
             AppName = Path.GetFileNameWithoutExtension(rule.ExePath);
             ExePath = rule.ExePath;
             Icon = AppIconService.GetIcon(rule.ExePath);
+            BadgeBackground = CreateAppBadgeBrush(AppName, Icon is not null);
             IncludeChildProcesses = rule.IncludeChildProcesses;
             BlockOnDown = rule.Fallback == FallbackBehavior.BlockApp;
 
