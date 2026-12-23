@@ -21,6 +21,7 @@ flowchart LR
 
 2. **`LinkSteer.Engine`** (`net10.0-windows`)
    - WinDivert 2.2.2 integration (`Layer.Socket` for PID-to-port attribution, `Layer.Network` for outbound source-NAT and inbound reverse-NAT).
+   - Per-adapter DNS steering (port `53` destination + source NAT with reverse-NAT, dead-WAN `Dnscache` failover rescue, and instant ICMPv6 Port Unreachable fast-failover for IPv6 UDP DNS).
    - IPv6 drop/leak prevention for routed IPv4 apps.
    - Block fallback (packet drop without persistent OS changes).
    - Per-app byte counters.

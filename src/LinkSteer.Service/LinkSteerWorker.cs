@@ -302,18 +302,23 @@ public sealed partial class LinkSteerWorker : BackgroundService
         try
         {
             // Treat adapters with failed internet health check or exceeded data cap as non-routable so RuleEvaluator triggers fallback.
+            var deadAdapterIps = new List<string>();
             IReadOnlyList<NetworkAdapterInfo> effective = _adapters.Current
                 .Select(a =>
                 {
                     bool noNet = _probeFailures.TryGetValue(a.InterfaceGuid, out int fails) && fails >= 2;
                     bool capHit = _capExceeded.TryGetValue(a.InterfaceGuid, out bool hit) && hit;
+                    if (noNet && a.IsRoutable)
+                    {
+                        deadAdapterIps.AddRange(a.IPv4Addresses);
+                    }
                     return (noNet || capHit) && a.Status == AdapterStatus.Up
                         ? a with { Status = AdapterStatus.Other }
                         : a;
                 })
                 .ToList();
 
-            _engine.ApplyPolicy(rules, effective, enabled);
+            _engine.ApplyPolicy(rules, effective, enabled, deadAdapterIps);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

@@ -31,7 +31,8 @@ public sealed record EngineStatsDto(
     long BlockedPackets,
     long DroppedV6Packets,
     long PassedPackets,
-    int ActiveNatEntries);
+    int ActiveNatEntries,
+    long DnsSteeredPackets = 0);
 
 /// <summary>Service status payload.</summary>
 public sealed record ServiceStatusDto(

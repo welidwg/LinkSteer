@@ -33,8 +33,12 @@ public sealed record NetworkAdapterInfo(
     IReadOnlyList<string> IPv4Addresses,
     IReadOnlyList<string> IPv6Addresses,
     IReadOnlyList<string> IPv4Gateways,
-    long LinkSpeedBps)
+    long LinkSpeedBps,
+    IReadOnlyList<string>? IPv4DnsServers = null)
 {
+    /// <summary>Non-null view of configured IPv4 DNS servers on this adapter.</summary>
+    public IReadOnlyList<string> DnsServers => IPv4DnsServers ?? [];
+
     /// <summary>True when the adapter is up, has an IPv4 address and gateway, and is not loopback.</summary>
     public bool IsRoutable =>
         Status == AdapterStatus.Up &&
