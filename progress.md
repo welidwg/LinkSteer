@@ -15,7 +15,7 @@ Read AGENT_RULES.md first.
 - DNS stays on the system default adapter (MVP).
 - Distribution: classic installer (Inno Setup) on GitHub Releases, no auto-update in MVP.
 - Stack (approved): C#/.NET 10 everywhere. Windows Service (LocalSystem) + WPF UI (WPF-UI, H.NotifyIcon), named-pipe JSON IPC with ACL + validation, JSON storage in `%ProgramData%\LinkSteer\`, adapters matched by interface GUID (MAC/description fallback), ETW for processes/traffic, WinDivert drop for block fallback (no persistent system changes), xUnit + analyzers (warnings as errors), Inno Setup installer.
-- Branding: **LinkSteer** (renamed from AppLanes / NetLanes) + **Lanes** logo (`assets/branding/linksteer-logo-dark.png`, `linksteer-logo-light.png`, `linksteer.ico`). Verified with **EA FC (`FC27.exe`)**, **Valorant (Practice Range, Riot Vanguard)**, **Brave**, and **Steam**.
+- Branding: **LinkSteer** (renamed from AppLanes / NetLanes) + kinetic **LinkSteer** vector logo (`assets/branding/linksteer-logo-dark.png`, `linksteer-logo-light.png`, `linksteer.ico`). Verified with **EA FC (`FC27.exe`)**, **Valorant (Practice Range, Riot Vanguard)**, **Brave**, and **Steam**.
 
 ## Architecture
 Projects: `LinkSteer.Core` (models, rule matching, fallback, no Win32), `LinkSteer.Engine` (WinDivert NAT, Phase 2), `LinkSteer.Service` (Windows Service, IPC server, watchers), `LinkSteer.App` (WPF UI, Phase 3), `LinkSteer.Tests` (xUnit).
@@ -34,6 +34,7 @@ See `ARCHITECTURE.md` and `AGENT_RULES.md`.
 - GitHub repo, CI/Release & Update Checker: Initialized `welidwg/AppLanes` with branch/PR protection, CI (`ci.yml` with docs-only fast-path), tag-driven release workflow (`release.yml`), and GitHub Releases update checker (`UpdateChecker` + Settings toggle, 37/37 tests passing).
 - Full rebrand cleanup (`chore/rename-to-applanes`): Renamed solution (`AppLanes.slnx`), projects, namespaces, service (`AppLanesService`), pipe (`AppLanes.Service.Ipc`), storage paths (`%ProgramData%\AppLanes\`, `%LocalAppData%\AppLanes\`), branding assets, installer (`AppLanes.iss` with legacy `NetLanesService` upgrade cleanup), workflows, and docs. 0 warnings/errors, 37/37 tests passing.
 - Full rebrand to **LinkSteer** (`chore/rename-to-linksteer`): Renamed solution (`LinkSteer.slnx`), projects, namespaces, service (`LinkSteerService`), pipe (`LinkSteer.Service.Ipc`), storage paths (`%ProgramData%\LinkSteer\`, `%LocalAppData%\LinkSteer\`), branding assets (`linksteer.ico`, `linksteer-logo-*.png`), installer (`LinkSteer.iss` with legacy `AppLanesService`/`NetLanesService` upgrade cleanup), `UpdateChecker` (`welidwg/LinkSteer`), workflows, and docs.
+- New **LinkSteer** vector brand logo (`chore/linksteer-logo`): Replaced legacy Lanes pitchfork icon with supersampled kinetic steering vector artwork (`1024x1024` ARGB PNGs for dark/light themes + 4-size `16/32/48/256` `linksteer.ico`).
 
 ## In progress
 - None (MVP + installer complete).
