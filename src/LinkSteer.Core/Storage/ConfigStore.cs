@@ -11,7 +11,7 @@ public sealed record LinkSteerConfig(
     public static readonly LinkSteerConfig Default = new(true, []);
 }
 
-/// <summary>Atomic JSON config reader/writer for %ProgramData%\LinkSteer\config.json.</summary>
+/// <summary>Atomic JSON config reader/writer for %ProgramData%\LinkSteer\config.json with legacy migration.</summary>
 public sealed class ConfigStore
 {
     private static readonly JsonSerializerOptions JsonOpts = new()
@@ -21,29 +21,61 @@ public sealed class ConfigStore
     };
 
     private readonly string _filePath;
+    private readonly IReadOnlyList<string> _legacyPaths;
 
-    public ConfigStore(string? filePath = null)
+    public ConfigStore(string? filePath = null, IReadOnlyList<string>? legacyFilePaths = null)
     {
-        _filePath = filePath ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "LinkSteer",
-            "config.json");
+        if (filePath is null)
+        {
+            string commonDir = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            _filePath = Path.Combine(commonDir, "LinkSteer", "config.json");
+            _legacyPaths = legacyFilePaths ??
+            [
+                Path.Combine(commonDir, "AppLanes", "config.json"),
+                Path.Combine(commonDir, "NetLanes", "config.json")
+            ];
+        }
+        else
+        {
+            _filePath = filePath;
+            _legacyPaths = legacyFilePaths ?? [];
+        }
     }
 
     public LinkSteerConfig Load()
     {
         try
         {
-            if (!File.Exists(_filePath))
+            string? pathToRead = File.Exists(_filePath)
+                ? _filePath
+                : _legacyPaths.FirstOrDefault(File.Exists);
+
+            if (pathToRead is null)
             {
                 return LinkSteerConfig.Default;
             }
 
-            string json = File.ReadAllText(_filePath);
+            string json = File.ReadAllText(pathToRead);
             LinkSteerConfig? cfg = JsonSerializer.Deserialize<LinkSteerConfig>(json, JsonOpts);
-            return cfg is null
-                ? LinkSteerConfig.Default
-                : cfg with { Rules = cfg.Rules ?? [] };
+            if (cfg is null)
+            {
+                return LinkSteerConfig.Default;
+            }
+
+            LinkSteerConfig normalized = cfg with { Rules = cfg.Rules ?? [] };
+            if (!string.Equals(pathToRead, _filePath, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    Save(normalized);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Best-effort migration write; return loaded rules regardless.
+                }
+            }
+
+            return normalized;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

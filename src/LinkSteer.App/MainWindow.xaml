@@ -314,11 +314,11 @@
                         TrayMouseDoubleClick="OnTrayOpenClick">
             <tb:TaskbarIcon.ContextMenu>
                 <ContextMenu>
-                    <MenuItem Header="Open LinkSteer" Click="OnTrayOpenClick" />
-                    <MenuItem Header="Enable / Disable Routing" Click="OnTrayToggleRoutingClick" />
-                    <MenuItem Header="Panic Reset" Click="OnPanicResetClick" />
+                    <MenuItem x:Name="TrayOpenMenuItem" Header="Open LinkSteer" Click="OnTrayOpenClick" />
+                    <MenuItem x:Name="TrayToggleMenuItem" Header="Enable / Disable Routing" Click="OnTrayToggleRoutingClick" />
+                    <MenuItem x:Name="TrayPanicMenuItem" Header="Panic Reset" Click="OnPanicResetClick" />
                     <Separator />
-                    <MenuItem Header="Exit" Click="OnTrayExitClick" />
+                    <MenuItem x:Name="TrayExitMenuItem" Header="Exit" Click="OnTrayExitClick" />
                 </ContextMenu>
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>
@@ -641,12 +641,12 @@
 
                                                 <!-- Child / Block-fallback / Remove controls -->
                                                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <ToggleButton Content="Child" Style="{StaticResource LsChildToggleStyle}"
+                                                    <ToggleButton Content="{Binding ChildLabel}" Style="{StaticResource LsChildToggleStyle}"
                                                                   IsChecked="{Binding IncludeChildProcesses, Mode=TwoWay}"
                                                                   Margin="0,0,6,0"
                                                                   ToolTip="Include child processes (launchers)"
                                                                   Checked="OnRuleChildrenToggled" Unchecked="OnRuleChildrenToggled" />
-                                                    <ToggleButton Content="Block" Style="{StaticResource LsBlockToggleStyle}"
+                                                    <ToggleButton Content="{Binding BlockLabel}" Style="{StaticResource LsBlockToggleStyle}"
                                                                   IsChecked="{Binding BlockOnDown, Mode=TwoWay}"
                                                                   Margin="0,0,6,0"
                                                                   ToolTip="Block app if assigned adapter goes down"
@@ -663,7 +663,7 @@
 
                             <!-- Live Active Apps Suggestions -->
                             <StackPanel x:Name="ActiveSuggestionsPanel" Margin="0,12,0,0" Visibility="Collapsed">
-                                <TextBlock Text="Active now" Foreground="{DynamicResource LsTextSecondaryBrush}"
+                                <TextBlock x:Name="ActiveNowHeaderText" Text="Active now" Foreground="{DynamicResource LsTextSecondaryBrush}"
                                            FontSize="12" FontWeight="SemiBold" Margin="2,0,0,8" />
                                 <ItemsControl x:Name="ActiveAppsList">
                                     <ItemsControl.ItemsPanel>
@@ -710,8 +710,13 @@
         <!-- Footer -->
         <Border Grid.Row="4" Padding="20,9" Background="{DynamicResource LsFooterBgBrush}"
                 BorderBrush="{DynamicResource LsFooterBorderBrush}" BorderThickness="0,1,0,0">
-            <TextBlock x:Name="StatsFooter" FontSize="12" Foreground="{DynamicResource LsTextSecondaryBrush}"
-                       Text="Idle" />
+            <DockPanel LastChildFill="False">
+                <TextBlock x:Name="StatsFooter" DockPanel.Dock="Left" FontSize="12"
+                           Foreground="{DynamicResource LsTextSecondaryBrush}" Text="Idle" VerticalAlignment="Center" />
+                <TextBlock x:Name="VersionFooter" DockPanel.Dock="Right" FontSize="11.5"
+                           FontFamily="Cascadia Mono, Consolas" Foreground="{DynamicResource LsTextSecondaryBrush}"
+                           VerticalAlignment="Center" />
+            </DockPanel>
         </Border>
     </Grid>
 </ui:FluentWindow>

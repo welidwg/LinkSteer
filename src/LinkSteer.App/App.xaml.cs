@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Windows;
+using LinkSteer.Core.Storage;
 using Wpf.Ui.Appearance;
 
 namespace LinkSteer.App;
@@ -33,7 +35,16 @@ public partial class App : Application, IDisposable
         }
 
         base.OnStartup(e);
-        ApplicationThemeManager.ApplySystemTheme();
+        UserSettings settings = new ProfileStore().LoadSettings();
+        ApplicationTheme initialTheme = string.Equals(settings.Theme, "Light", StringComparison.OrdinalIgnoreCase)
+            ? ApplicationTheme.Light
+            : ApplicationTheme.Dark;
+        ApplicationThemeManager.Apply(initialTheme);
+
+        string lang = settings.Language is "fr" or "ar" ? settings.Language : "en";
+        var culture = new CultureInfo(lang);
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
 
         bool startMinimized = e.Args.Contains("--minimized", StringComparer.OrdinalIgnoreCase);
         var window = new MainWindow();
