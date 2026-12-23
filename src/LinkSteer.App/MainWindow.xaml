@@ -4,13 +4,295 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:tb="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
                  Title="LinkSteer"
-                 Width="1060"
-                 Height="720"
-                 MinWidth="880"
-                 MinHeight="560"
+                 Width="1152"
+                 Height="712"
+                 MinWidth="920"
+                 MinHeight="580"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
-                 WindowBackdropType="Mica">
+                 WindowBackdropType="None"
+                 Background="{DynamicResource LsWindowBgBrush}">
+
+    <ui:FluentWindow.Resources>
+        <!-- Dark Slate Theme Palette (updated dynamically in ApplyThemePalette) -->
+        <SolidColorBrush x:Key="LsWindowBgBrush" Color="#1C2128" />
+        <SolidColorBrush x:Key="LsCardBgBrush" Color="#252B34" />
+        <SolidColorBrush x:Key="LsCardBorderBrush" Color="#343B46" />
+        <SolidColorBrush x:Key="LsRowBgBrush" Color="#1D222A" />
+        <SolidColorBrush x:Key="LsRowBorderBrush" Color="#2C333E" />
+        <SolidColorBrush x:Key="LsTrackBgBrush" Color="#151A21" />
+        <SolidColorBrush x:Key="LsTrackBorderBrush" Color="#2F3742" />
+        <SolidColorBrush x:Key="LsPillHoverBgBrush" Color="#232A35" />
+        <SolidColorBrush x:Key="LsSecBtnBgBrush" Color="#282F3A" />
+        <SolidColorBrush x:Key="LsSecBtnHoverBgBrush" Color="#323B48" />
+        <SolidColorBrush x:Key="LsSecBtnBorderBrush" Color="#3A424E" />
+        <SolidColorBrush x:Key="LsSecBtnFgBrush" Color="#C9D1D9" />
+        <SolidColorBrush x:Key="LsMutedBtnFgBrush" Color="#9CA3AF" />
+        <SolidColorBrush x:Key="LsIconTileBgBrush" Color="#262D38" />
+        <SolidColorBrush x:Key="LsTextPrimaryBrush" Color="#F0F6FC" />
+        <SolidColorBrush x:Key="LsTextSecondaryBrush" Color="#8B949E" />
+        <SolidColorBrush x:Key="LsFooterBgBrush" Color="#21262E" />
+        <SolidColorBrush x:Key="LsFooterBorderBrush" Color="#30363D" />
+        <SolidColorBrush x:Key="LsPopupBgBrush" Color="#1F242D" />
+        <SolidColorBrush x:Key="LsChildCheckedBgBrush" Color="#1E3A5F" />
+        <SolidColorBrush x:Key="LsChildCheckedBorderBrush" Color="#3B82F6" />
+        <SolidColorBrush x:Key="LsChildCheckedFgBrush" Color="#93C5FD" />
+        <SolidColorBrush x:Key="LsBlockCheckedBgBrush" Color="#3F1D24" />
+        <SolidColorBrush x:Key="LsBlockCheckedBorderBrush" Color="#EF4444" />
+        <SolidColorBrush x:Key="LsBlockCheckedFgBrush" Color="#FCA5A5" />
+
+        <!-- Primary Royal Blue Button -->
+        <Style x:Key="LsPrimaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#2563EB" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#593B82F6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#3B82F6" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Danger Crimson Button (Panic Reset) -->
+        <Style x:Key="LsDangerButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#DC2626" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#66EF4444" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EF4444" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#B91C1C" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Secondary Slate Button -->
+        <Style x:Key="LsSecondaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource LsSecBtnBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource LsSecBtnFgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LsSecBtnBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource LsSecBtnHoverBgBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Pill Routing Toggle Switch -->
+        <Style x:Key="LsRoutingSwitchStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource LsTextPrimaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
+                            <Border x:Name="Track" Width="42" Height="22" CornerRadius="11" Background="#374151" VerticalAlignment="Center">
+                                <Ellipse x:Name="Thumb" Width="16" Height="16" Fill="White"
+                                         HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0" />
+                            </Border>
+                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#2563EB" />
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Segmented Lane Pill Button -->
+        <Style x:Key="LsLanePillButtonStyle" TargetType="Button">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="PillBorder"
+                                CornerRadius="5"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsSelected}" Value="False" />
+                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="PillBorder" Property="Background" Value="{DynamicResource LsPillHoverBgBrush}" />
+                            </MultiDataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Child Toggle Button (cobalt tint when checked) -->
+        <Style x:Key="LsChildToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Background" Value="{DynamicResource LsSecBtnBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LsSecBtnBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource LsMutedBtnFgBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource LsSecBtnHoverBgBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource LsChildCheckedBgBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource LsChildCheckedBorderBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource LsChildCheckedFgBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Block Toggle Button (crimson tint when checked) -->
+        <Style x:Key="LsBlockToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Background" Value="{DynamicResource LsSecBtnBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LsSecBtnBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource LsMutedBtnFgBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource LsSecBtnHoverBgBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource LsBlockCheckedBgBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource LsBlockCheckedBorderBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource LsBlockCheckedFgBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Rounded Data Cap Progress Bar -->
+        <Style x:Key="LsCapProgressBarStyle" TargetType="ProgressBar">
+            <Setter Property="Height" Value="5" />
+            <Setter Property="Background" Value="{DynamicResource LsCardBorderBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" CornerRadius="2.5" Background="{TemplateBinding Background}" />
+                            <Border x:Name="PART_Indicator" CornerRadius="2.5" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </ui:FluentWindow.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -22,7 +304,7 @@
 
         <ui:TitleBar x:Name="TitleBar" Title="LinkSteer" Grid.Row="0" ShowMaximize="True" ShowMinimize="True">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Assets/linksteer-logo-dark.png" Width="18" Height="18" />
+                <ui:ImageIcon x:Name="TitleBarLogo" Source="pack://application:,,,/Assets/linksteer-logo-dark.png" Width="20" Height="20" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -42,15 +324,15 @@
         </tb:TaskbarIcon>
 
         <!-- Header Bar -->
-        <DockPanel Grid.Row="1" Margin="16,4,16,12" LastChildFill="False">
+        <DockPanel Grid.Row="1" Margin="20,6,20,14" LastChildFill="False">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                <Ellipse x:Name="ServiceDot" Width="8" Height="8" Fill="#EF4444" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <TextBlock x:Name="ServiceStatusText" Text="Connecting..." Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12.5" VerticalAlignment="Center" />
-                <ui:Button x:Name="RetryButton" Content="Retry" Margin="10,0,0,0" Padding="10,4" Appearance="Secondary" Click="OnRetryClick" Visibility="Collapsed" />
+                <Ellipse x:Name="ServiceDot" Width="9" Height="9" Fill="#EF4444" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="ServiceStatusText" Text="Connecting..." Foreground="{DynamicResource LsTextPrimaryBrush}" FontSize="13" VerticalAlignment="Center" />
+                <Button x:Name="RetryButton" Content="Retry" Margin="10,0,0,0" Padding="10,4" Style="{StaticResource LsSecondaryButtonStyle}" Click="OnRetryClick" Visibility="Collapsed" />
 
                 <!-- Update Available Pill -->
                 <Border x:Name="UpdateBanner" Margin="14,0,0,0" CornerRadius="6" Padding="8,3"
-                        Background="#1F6FEB" Visibility="Collapsed">
+                        Background="#2563EB" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="UpdateBannerText" Text="Update available" Foreground="White" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <ui:Button Content="Download" Padding="8,2" FontSize="11" Appearance="Secondary" Click="OnDownloadUpdateClick" Margin="0,0,4,0" />
@@ -60,19 +342,19 @@
             </StackPanel>
 
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <ui:Button x:Name="SettingsButton" Appearance="Secondary" Padding="9,6" Margin="0,0,8,0" Click="OnSettingsButtonClick" ToolTip="Settings">
+                <Button x:Name="SettingsButton" Style="{StaticResource LsSecondaryButtonStyle}" Width="36" Height="32" Margin="0,0,10,0" Click="OnSettingsButtonClick" ToolTip="Settings">
                     <ui:SymbolIcon Symbol="Settings24" FontSize="16" />
-                </ui:Button>
-                <ui:Button x:Name="PanicButton" Content="Panic Reset" Appearance="Danger" Padding="12,6" Margin="0,0,10,0" Click="OnPanicResetClick" />
-                <ui:ToggleSwitch x:Name="GlobalToggle" Content="Routing Enabled" IsChecked="True"
-                                 Checked="OnGlobalToggleChanged" Unchecked="OnGlobalToggleChanged" />
+                </Button>
+                <Button x:Name="PanicButton" Content="Panic Reset" Style="{StaticResource LsDangerButtonStyle}" Height="32" Padding="14,0" Margin="0,0,14,0" Click="OnPanicResetClick" />
+                <CheckBox x:Name="GlobalToggle" Content="Routing Enabled" IsChecked="True" Style="{StaticResource LsRoutingSwitchStyle}"
+                          VerticalAlignment="Center" Checked="OnGlobalToggleChanged" Unchecked="OnGlobalToggleChanged" />
 
                 <!-- Settings Popup -->
                 <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsButton}"
                        Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
                     <Border CornerRadius="8" Padding="14" Margin="0,6,0,0" Width="280"
-                            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                            Background="{DynamicResource LsPopupBgBrush}"
+                            BorderBrush="{DynamicResource LsCardBorderBrush}" BorderThickness="1">
                         <StackPanel>
                             <CheckBox x:Name="StartupCheck" Content="Start with Windows" Margin="0,0,0,10"
                                       Checked="OnStartupChanged" Unchecked="OnStartupChanged" />
@@ -116,81 +398,85 @@
             </StackPanel>
         </DockPanel>
 
-        <!-- Adapter Cards Strip -->
-        <ScrollViewer Grid.Row="2" Margin="16,0,16,12" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-            <ItemsControl x:Name="AdaptersListView">
+        <!-- Adapter Cards Strip (Full-Width Equal Columns) -->
+        <ScrollViewer x:Name="AdaptersScrollViewer" Grid.Row="2" Margin="13,0,13,14"
+                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="AdaptersListView" MinWidth="{Binding ViewportWidth, ElementName=AdaptersScrollViewer}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
+                        <UniformGrid Rows="1" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Width="256" Padding="14,12" Margin="0,0,12,0" CornerRadius="8"
-                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                        <Border MinWidth="246" MinHeight="164" Padding="16,14" Margin="7,0,7,0" CornerRadius="8"
+                                Background="{DynamicResource LsCardBgBrush}"
+                                BorderBrush="{DynamicResource LsCardBorderBrush}" BorderThickness="1"
                                 ToolTip="{Binding Description}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
-                                <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="False">
+                                <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="False">
                                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Ellipse Width="8" Height="8" Fill="{Binding KindBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                   FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis" MaxWidth="135" />
+                                        <Ellipse Width="9" Height="9" Fill="{Binding KindBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource LsTextPrimaryBrush}"
+                                                   FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="150" />
                                     </StackPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="11.5" FontWeight="Medium"
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{Binding StatusBrush}" VerticalAlignment="Center" />
                                 </DockPanel>
 
-                                <DockPanel Grid.Row="1" Margin="0,0,0,6" LastChildFill="False">
+                                <DockPanel Grid.Row="1" Margin="0,0,0,8" LastChildFill="False">
                                     <TextBlock DockPanel.Dock="Left" Text="{Binding LiveRate}"
-                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                               FontFamily="Cascadia Mono, Consolas" FontSize="20" FontWeight="SemiBold" />
+                                               Foreground="{DynamicResource LsTextPrimaryBrush}"
+                                               FontFamily="Cascadia Mono, Consolas" FontSize="22" FontWeight="Bold" />
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding LatencyText}"
                                                Foreground="{Binding LatencyBrush}"
-                                               FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="Medium"
+                                               FontFamily="Cascadia Mono, Consolas" FontSize="12.5" FontWeight="Medium"
                                                Visibility="{Binding LatencyVisibility}" VerticalAlignment="Center" />
                                 </DockPanel>
 
                                 <DockPanel Grid.Row="2" LastChildFill="False">
                                     <TextBlock DockPanel.Dock="Left" Text="{Binding IpSummary}"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               FontFamily="Cascadia Mono, Consolas" FontSize="11" />
+                                               Foreground="{DynamicResource LsTextSecondaryBrush}"
+                                               FontFamily="Cascadia Mono, Consolas" FontSize="11.5" />
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding SpeedSummary}"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               FontFamily="Cascadia Mono, Consolas" FontSize="11" />
+                                               Foreground="{DynamicResource LsTextSecondaryBrush}"
+                                               FontFamily="Cascadia Mono, Consolas" FontSize="11.5" />
                                 </DockPanel>
 
                                 <!-- Data Cap Progress Bar -->
-                                <StackPanel Grid.Row="3" Margin="0,8,0,0" Visibility="{Binding CapVisibility}">
-                                    <DockPanel Margin="0,0,0,3" LastChildFill="False">
+                                <StackPanel Grid.Row="3" VerticalAlignment="Bottom" Margin="0,10,0,2" Visibility="{Binding CapVisibility}">
+                                    <DockPanel Margin="0,0,0,4" LastChildFill="False">
                                         <TextBlock DockPanel.Dock="Left" Text="{Binding CapText}"
-                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Foreground="{DynamicResource LsTextSecondaryBrush}"
                                                    FontFamily="Cascadia Mono, Consolas" FontSize="10.5" />
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding CapPercentText}"
                                                    Foreground="{Binding CapBrush}"
-                                                   FontFamily="Cascadia Mono, Consolas" FontSize="10.5" FontWeight="Medium" />
+                                                   FontFamily="Cascadia Mono, Consolas" FontSize="10.5" FontWeight="SemiBold" />
                                     </DockPanel>
-                                    <ProgressBar Value="{Binding CapPercent, Mode=OneWay}" Maximum="100" Height="4"
+                                    <ProgressBar Style="{StaticResource LsCapProgressBarStyle}"
+                                                 Value="{Binding CapPercent, Mode=OneWay}" Maximum="100"
                                                  Foreground="{Binding CapBrush}" />
                                 </StackPanel>
 
                                 <!-- Public IP Check + Cap Controls -->
                                 <DockPanel Grid.Row="4" Margin="0,10,0,0" LastChildFill="False">
-                                    <ui:Button DockPanel.Dock="Left" Content="{Binding PublicIpLabel}" Appearance="Secondary"
-                                               Padding="8,3" FontSize="11" Click="OnCheckPublicIpClick"
-                                               IsEnabled="{Binding IsRoutable}" />
-                                    <ui:Button DockPanel.Dock="Right" Content="{Binding CapButtonLabel}" Appearance="Secondary"
-                                               Padding="8,3" FontSize="11" Click="OnCycleDataCapClick"
-                                               ToolTip="Cycle data cap (Off -> 5 -> 10 -> 25 -> 50 GB)" />
+                                    <Button DockPanel.Dock="Left" Content="{Binding PublicIpLabel}"
+                                            Style="{StaticResource LsSecondaryButtonStyle}"
+                                            Padding="10,4" FontSize="11.5" Click="OnCheckPublicIpClick"
+                                            IsEnabled="{Binding IsRoutable}" />
+                                    <Button DockPanel.Dock="Right" Content="{Binding CapButtonLabel}"
+                                            Style="{StaticResource LsSecondaryButtonStyle}"
+                                            Padding="10,4" FontSize="11.5" Click="OnCycleDataCapClick"
+                                            ToolTip="Cycle data cap (Off -> 5 -> 10 -> 25 -> 50 GB)" />
                                 </DockPanel>
                             </Grid>
                         </Border>
@@ -200,28 +486,29 @@
         </ScrollViewer>
 
         <!-- Main Apps Card -->
-        <Border Grid.Row="3" Margin="16,0,16,12" Padding="14,12" CornerRadius="8"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+        <Border Grid.Row="3" Margin="20,0,20,14" Padding="16,14" CornerRadius="8"
+                Background="{DynamicResource LsCardBgBrush}"
+                BorderBrush="{DynamicResource LsCardBorderBrush}" BorderThickness="1">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="False">
-                    <TextBlock x:Name="AppsHeaderText" DockPanel.Dock="Left" Text="Apps" FontSize="15" FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
+                <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="False">
+                    <TextBlock x:Name="AppsHeaderText" DockPanel.Dock="Left" Text="Apps" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource LsTextPrimaryBrush}" VerticalAlignment="Center" />
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <ui:Button x:Name="AddAppButton" Content="Add app" Appearance="Primary" Padding="12,5" Click="OnAddAppButtonClick" />
+                        <Button x:Name="AddAppButton" Content="+ Add app" Style="{StaticResource LsPrimaryButtonStyle}"
+                                Height="30" Padding="14,0" Click="OnAddAppButtonClick" />
 
                         <!-- Searchable Add-App Popup -->
                         <Popup x:Name="AppPickerPopup" PlacementTarget="{Binding ElementName=AddAppButton}"
                                Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
                             <Border CornerRadius="8" Padding="10" Margin="0,6,0,0" Width="460"
-                                    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
-                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                    Background="{DynamicResource LsPopupBgBrush}"
+                                    BorderBrush="{DynamicResource LsCardBorderBrush}" BorderThickness="1">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -246,13 +533,13 @@
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,3">
                                                     <Image Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource LsTextPrimaryBrush}"
                                                                FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
                                                     <Border Background="#22C55E" CornerRadius="3" Padding="5,1" Margin="0,0,8,0"
                                                             Visibility="{Binding RunningBadgeVisibility}" VerticalAlignment="Center">
                                                         <TextBlock Text="Running" Foreground="White" FontSize="10" FontWeight="SemiBold" />
                                                     </Border>
-                                                    <TextBlock Text="{Binding ExePath}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    <TextBlock Text="{Binding ExePath}" Foreground="{DynamicResource LsTextSecondaryBrush}"
                                                                FontSize="11" FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis" MaxWidth="220" />
                                                 </StackPanel>
@@ -276,112 +563,108 @@
                 <Grid Grid.Row="1">
                     <TextBlock x:Name="EmptyRulesHint"
                                Text="No apps added yet."
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Foreground="{DynamicResource LsTextSecondaryBrush}"
                                FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                                Visibility="Collapsed" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <ItemsControl x:Name="RulesListView">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Padding="12,8" Margin="0,0,0,6" CornerRadius="6"
-                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" MinWidth="170" />
-                                                <ColumnDefinition Width="84" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="14,10" Margin="0,0,0,8" CornerRadius="7"
+                                                Background="{DynamicResource LsRowBgBrush}"
+                                                BorderBrush="{DynamicResource LsRowBorderBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" MinWidth="170" />
+                                                    <ColumnDefinition Width="96" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
 
-                                            <!-- App Icon + Name + Status -->
-                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0"
-                                                        ToolTip="{Binding ExePath}">
-                                                <Image Source="{Binding Icon}" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                                <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding AppName}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                               FontWeight="Medium" FontSize="13.5" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding DownStatusLabel}" Foreground="{Binding DownStatusBrush}"
-                                                               FontSize="11" FontWeight="Medium" Visibility="{Binding DownStatusVisibility}" />
+                                                <!-- App Badge Icon + Name + Status -->
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                            ToolTip="{Binding ExePath}">
+                                                    <Border Width="28" Height="28" CornerRadius="6" Margin="0,0,12,0"
+                                                            Background="{Binding BadgeBackground}" VerticalAlignment="Center">
+                                                        <Grid>
+                                                            <Image Source="{Binding Icon}" Width="20" Height="20"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Visibility="{Binding IconVisibility}" />
+                                                            <TextBlock Text="{Binding Monogram}" Foreground="White" FontSize="12" FontWeight="Bold"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       Visibility="{Binding MonogramVisibility}" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding AppName}" Foreground="{DynamicResource LsTextPrimaryBrush}"
+                                                                   FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding DownStatusLabel}" Foreground="{Binding DownStatusBrush}"
+                                                                   FontSize="11" FontWeight="Medium" Visibility="{Binding DownStatusVisibility}" />
+                                                    </StackPanel>
                                                 </StackPanel>
-                                            </StackPanel>
 
-                                            <!-- Live Speed -->
-                                            <TextBlock Grid.Column="1" Text="{Binding LiveSpeedText}"
-                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                       FontFamily="Cascadia Mono, Consolas" FontSize="12"
-                                                       VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,14,0"
-                                                       ToolTip="{Binding SpeedTooltip}" />
+                                                <!-- Live Speed -->
+                                                <TextBlock Grid.Column="1" Text="{Binding LiveSpeedText}"
+                                                           Foreground="{DynamicResource LsTextSecondaryBrush}"
+                                                           FontFamily="Cascadia Mono, Consolas" FontSize="12.5"
+                                                           VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,14,0"
+                                                           ToolTip="{Binding SpeedTooltip}" />
 
-                                            <!-- Segmented Lane Bar -->
-                                            <Border Grid.Column="2" CornerRadius="6" Padding="2"
-                                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                                                    VerticalAlignment="Center" Margin="0,0,10,0">
-                                                <ItemsControl ItemsSource="{Binding LaneOptions}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <StackPanel Orientation="Horizontal" />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <Button Content="{Binding Label}"
-                                                                    Background="{Binding PillBackground}"
-                                                                    Foreground="{Binding PillForeground}"
-                                                                    FontWeight="{Binding PillFontWeight}"
-                                                                    FontSize="12"
-                                                                    Padding="10,4"
-                                                                    Margin="1,0"
-                                                                    BorderThickness="0"
-                                                                    Cursor="Hand"
-                                                                    Click="OnLanePillClick">
-                                                                <Button.Resources>
-                                                                    <Style TargetType="Border">
-                                                                        <Setter Property="CornerRadius" Value="5" />
-                                                                    </Style>
-                                                                </Button.Resources>
-                                                            </Button>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </Border>
+                                                <!-- Segmented Lane Bar -->
+                                                <Border Grid.Column="2" CornerRadius="6" Padding="3"
+                                                        Background="{DynamicResource LsTrackBgBrush}"
+                                                        BorderBrush="{DynamicResource LsTrackBorderBrush}" BorderThickness="1"
+                                                        VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <ItemsControl ItemsSource="{Binding LaneOptions}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Orientation="Horizontal" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Style="{StaticResource LsLanePillButtonStyle}"
+                                                                        Content="{Binding Label}"
+                                                                        Background="{Binding PillBackground}"
+                                                                        Foreground="{Binding PillForeground}"
+                                                                        FontWeight="{Binding PillFontWeight}"
+                                                                        FontSize="12"
+                                                                        MinWidth="68"
+                                                                        Padding="12,5"
+                                                                        Margin="1,0"
+                                                                        Click="OnLanePillClick" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Border>
 
-                                            <!-- Child / Block-fallback / Remove controls -->
-                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <ToggleButton Content="Child" IsChecked="{Binding IncludeChildProcesses, Mode=TwoWay}"
-                                                              Padding="8,4" Margin="0,0,4,0" FontSize="11"
-                                                              ToolTip="Include child processes (launchers)"
-                                                              Checked="OnRuleChildrenToggled" Unchecked="OnRuleChildrenToggled">
-                                                    <ToggleButton.Resources>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="CornerRadius" Value="5" />
-                                                        </Style>
-                                                    </ToggleButton.Resources>
-                                                </ToggleButton>
-                                                <ToggleButton Content="Block" IsChecked="{Binding BlockOnDown, Mode=TwoWay}"
-                                                              Padding="8,4" Margin="0,0,4,0" FontSize="11"
-                                                              ToolTip="Block app if assigned adapter goes down"
-                                                              Checked="OnRuleBlockToggled" Unchecked="OnRuleBlockToggled">
-                                                    <ToggleButton.Resources>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="CornerRadius" Value="5" />
-                                                        </Style>
-                                                    </ToggleButton.Resources>
-                                                </ToggleButton>
-                                                <ui:Button Content="✕" Appearance="Secondary" Padding="7,4" Tag="{Binding Id}"
-                                                           ToolTip="Remove rule" Click="OnRemoveRuleClick" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                                <!-- Child / Block-fallback / Remove controls -->
+                                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <ToggleButton Content="Child" Style="{StaticResource LsChildToggleStyle}"
+                                                                  IsChecked="{Binding IncludeChildProcesses, Mode=TwoWay}"
+                                                                  Margin="0,0,6,0"
+                                                                  ToolTip="Include child processes (launchers)"
+                                                                  Checked="OnRuleChildrenToggled" Unchecked="OnRuleChildrenToggled" />
+                                                    <ToggleButton Content="Block" Style="{StaticResource LsBlockToggleStyle}"
+                                                                  IsChecked="{Binding BlockOnDown, Mode=TwoWay}"
+                                                                  Margin="0,0,6,0"
+                                                                  ToolTip="Block app if assigned adapter goes down"
+                                                                  Checked="OnRuleBlockToggled" Unchecked="OnRuleBlockToggled" />
+                                                    <Button Content="✕" Style="{StaticResource LsSecondaryButtonStyle}"
+                                                            Width="30" Height="28" FontSize="11.5" Tag="{Binding Id}"
+                                                            ToolTip="Remove rule" Click="OnRemoveRuleClick" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
                             <!-- Live Active Apps Suggestions -->
-                            <StackPanel x:Name="ActiveSuggestionsPanel" Margin="0,10,0,0" Visibility="Collapsed">
-                                <TextBlock Text="Active now" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           FontSize="12" FontWeight="Medium" Margin="2,0,0,6" />
+                            <StackPanel x:Name="ActiveSuggestionsPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                                <TextBlock Text="Active now" Foreground="{DynamicResource LsTextSecondaryBrush}"
+                                           FontSize="12" FontWeight="SemiBold" Margin="2,0,0,8" />
                                 <ItemsControl x:Name="ActiveAppsList">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -390,17 +673,28 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border CornerRadius="8" Padding="8,5" Margin="0,0,8,6"
-                                                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
-                                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                            <Border CornerRadius="8" Padding="8,6" Margin="0,0,10,6"
+                                                    Background="{DynamicResource LsRowBgBrush}"
+                                                    BorderBrush="{DynamicResource LsRowBorderBrush}" BorderThickness="1">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Image Source="{Binding Icon}" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                    <TextBlock Text="{Binding AppName}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                               FontSize="12" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                    <TextBlock Text="{Binding RateText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                               FontFamily="Cascadia Mono, Consolas" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                    <ui:Button Content="+" Appearance="Primary" Padding="6,2" FontSize="11"
-                                                               Click="OnQuickAddActiveAppClick" />
+                                                    <Border Width="20" Height="20" CornerRadius="5" Margin="0,0,8,0"
+                                                            Background="{Binding BadgeBackground}" VerticalAlignment="Center">
+                                                        <Grid>
+                                                            <Image Source="{Binding Icon}" Width="15" Height="15"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Visibility="{Binding IconVisibility}" />
+                                                            <TextBlock Text="{Binding Monogram}" Foreground="White" FontSize="10" FontWeight="Bold"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       Visibility="{Binding MonogramVisibility}" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding AppName}" Foreground="{DynamicResource LsTextPrimaryBrush}"
+                                                               FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{Binding RateText}" Foreground="{DynamicResource LsTextSecondaryBrush}"
+                                                               FontFamily="Cascadia Mono, Consolas" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                    <Button Content="+" Style="{StaticResource LsPrimaryButtonStyle}"
+                                                            Width="22" Height="22" Padding="0" FontSize="12"
+                                                            Click="OnQuickAddActiveAppClick" />
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
@@ -414,9 +708,9 @@
         </Border>
 
         <!-- Footer -->
-        <Border Grid.Row="4" Padding="16,8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
-            <TextBlock x:Name="StatsFooter" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+        <Border Grid.Row="4" Padding="20,9" Background="{DynamicResource LsFooterBgBrush}"
+                BorderBrush="{DynamicResource LsFooterBorderBrush}" BorderThickness="0,1,0,0">
+            <TextBlock x:Name="StatsFooter" FontSize="12" Foreground="{DynamicResource LsTextSecondaryBrush}"
                        Text="Idle" />
         </Border>
     </Grid>
