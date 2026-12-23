@@ -15,9 +15,17 @@ namespace LinkSteer.Engine;
 public sealed unsafe class RoutingEngine : IDisposable
 {
     private record struct NatKey(byte Proto, ushort LocalPort, uint RemoteIp, ushort RemotePort);
-    private sealed class NatEntry(uint origSrcIp, uint origIfIdx, uint origSubIfIdx, string exePath, string adapterName, AdapterKind adapterKind)
+    private sealed class NatEntry(
+        uint origSrcIp,
+        uint origDstIp,
+        uint origIfIdx,
+        uint origSubIfIdx,
+        string exePath,
+        string adapterName,
+        AdapterKind adapterKind)
     {
         public uint OrigSrcIp { get; } = origSrcIp;
+        public uint OrigDstIp { get; } = origDstIp;
         public uint OrigIfIdx { get; } = origIfIdx;
         public uint OrigSubIfIdx { get; } = origSubIfIdx;
         public string ExePath { get; } = exePath;
@@ -25,6 +33,15 @@ public sealed unsafe class RoutingEngine : IDisposable
         public AdapterKind AdapterKind { get; } = adapterKind;
         public long LastSeenTicks = Environment.TickCount64;
     }
+
+    private sealed record CompiledRoute(
+        int InterfaceIndex,
+        uint SourceIp,
+        uint PrimaryDnsIp,
+        HashSet<uint> AdapterDnsIps,
+        string AdapterName,
+        AdapterKind AdapterKind);
+
     private record struct PortOwnerCache(uint Pid, long ExpiresTicks);
 
     private sealed class TrafficCounter
@@ -47,12 +64,14 @@ public sealed unsafe class RoutingEngine : IDisposable
 
     private sealed class PolicySnapshot
     {
-        public static readonly PolicySnapshot Empty = new([], [], [], [], false);
+        public static readonly PolicySnapshot Empty = new([], [], [], [], [], null, false);
 
         public IReadOnlyList<(AppRule Rule, EvaluatedRuleAction Action)> EvaluatedRules { get; }
         public AppRule[] RulesOnly { get; }
         public HashSet<uint> TargetAdapterIps { get; }
-        public Dictionary<int, (string Name, AdapterKind Kind)> AdapterMetaByIfIdx { get; }
+        public Dictionary<int, CompiledRoute> RoutesByIfIdx { get; }
+        public HashSet<uint> DeadAdapterIps { get; }
+        public CompiledRoute? RescueDnsRoute { get; }
         public ConcurrentDictionary<uint, EvaluatedRuleAction> PidActionCache { get; } = new();
         public bool HasActiveRules { get; }
 
@@ -60,13 +79,17 @@ public sealed unsafe class RoutingEngine : IDisposable
             IReadOnlyList<(AppRule Rule, EvaluatedRuleAction Action)> evaluatedRules,
             AppRule[] rulesOnly,
             HashSet<uint> targetAdapterIps,
-            Dictionary<int, (string Name, AdapterKind Kind)> adapterMetaByIfIdx,
+            Dictionary<int, CompiledRoute> routesByIfIdx,
+            HashSet<uint> deadAdapterIps,
+            CompiledRoute? rescueDnsRoute,
             bool hasActiveRules)
         {
             EvaluatedRules = evaluatedRules;
             RulesOnly = rulesOnly;
             TargetAdapterIps = targetAdapterIps;
-            AdapterMetaByIfIdx = adapterMetaByIfIdx;
+            RoutesByIfIdx = routesByIfIdx;
+            DeadAdapterIps = deadAdapterIps;
+            RescueDnsRoute = rescueDnsRoute;
             HasActiveRules = hasActiveRules;
         }
     }
@@ -97,6 +120,7 @@ public sealed unsafe class RoutingEngine : IDisposable
     private long _blocked;
     private long _droppedV6;
     private long _passed;
+    private long _dnsSteered;
 
     public bool IsRunning => _running;
 
@@ -104,7 +128,8 @@ public sealed unsafe class RoutingEngine : IDisposable
     public void ApplyPolicy(
         IReadOnlyList<AppRule> rules,
         IReadOnlyList<NetworkAdapterInfo> adapters,
-        bool globalEnabled)
+        bool globalEnabled,
+        IReadOnlyList<string>? deadAdapterIPv4s = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(adapters);
@@ -112,6 +137,8 @@ public sealed unsafe class RoutingEngine : IDisposable
         var evaluated = new List<(AppRule Rule, EvaluatedRuleAction Action)>();
         var targetIps = new HashSet<uint>();
         var adapterMeta = new Dictionary<int, (string Name, AdapterKind Kind)>();
+        var routesByIfIdx = new Dictionary<int, CompiledRoute>();
+        CompiledRoute? rescueRoute = null;
         foreach (NetworkAdapterInfo a in adapters)
         {
             if (a.InterfaceIndex > 0)
@@ -136,7 +163,51 @@ public sealed unsafe class RoutingEngine : IDisposable
                 if (action.Kind == RuleActionKind.RouteToAdapter &&
                     IPAddress.TryParse(action.SourceIPv4, out IPAddress? ip))
                 {
-                    targetIps.Add(BitConverter.ToUInt32(ip.GetAddressBytes()));
+                    uint srcIpUint = BitConverter.ToUInt32(ip.GetAddressBytes());
+                    targetIps.Add(srcIpUint);
+
+                    if (!routesByIfIdx.TryGetValue(action.InterfaceIndex, out CompiledRoute? route))
+                    {
+                        uint primaryDns = TryParseIPv4Uint(action.TargetDnsIPv4 ?? RuleEvaluator.FallbackDnsIPv4);
+                        if (primaryDns == 0)
+                        {
+                            primaryDns = TryParseIPv4Uint(RuleEvaluator.FallbackDnsIPv4);
+                        }
+
+                        var dnsSet = new HashSet<uint>();
+                        if (action.AdapterDnsIPv4s is not null)
+                        {
+                            foreach (string dnsStr in action.AdapterDnsIPv4s)
+                            {
+                                uint dnsUint = TryParseIPv4Uint(dnsStr);
+                                if (dnsUint != 0)
+                                {
+                                    dnsSet.Add(dnsUint);
+                                }
+                            }
+                        }
+
+                        (string name, AdapterKind kind) = adapterMeta.TryGetValue(action.InterfaceIndex, out var meta)
+                            ? meta
+                            : ($"if#{action.InterfaceIndex}", AdapterKind.Other);
+                        route = new CompiledRoute(action.InterfaceIndex, srcIpUint, primaryDns, dnsSet, name, kind);
+                        routesByIfIdx[action.InterfaceIndex] = route;
+                    }
+
+                    rescueRoute ??= route;
+                }
+            }
+        }
+
+        var deadIps = new HashSet<uint>();
+        if (deadAdapterIPv4s is not null)
+        {
+            foreach (string ipStr in deadAdapterIPv4s)
+            {
+                uint deadIp = TryParseIPv4Uint(ipStr);
+                if (deadIp != 0 && !targetIps.Contains(deadIp))
+                {
+                    deadIps.Add(deadIp);
                 }
             }
         }
@@ -147,7 +218,7 @@ public sealed unsafe class RoutingEngine : IDisposable
             rulesOnly[i] = evaluated[i].Rule;
         }
 
-        _policy = new PolicySnapshot(evaluated, rulesOnly, targetIps, adapterMeta, anyActive);
+        _policy = new PolicySnapshot(evaluated, rulesOnly, targetIps, routesByIfIdx, deadIps, rescueRoute, anyActive);
 
         string nextInboundFilter = BuildInboundFilter(targetIps);
 
@@ -197,13 +268,20 @@ public sealed unsafe class RoutingEngine : IDisposable
         }
     }
 
+    private static uint TryParseIPv4Uint(string? ipStr) =>
+        IPAddress.TryParse(ipStr, out IPAddress? parsed) &&
+        parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+            ? BitConverter.ToUInt32(parsed.GetAddressBytes())
+            : 0;
+
     public EngineStatsDto GetStats() => new(
         Interlocked.Read(ref _routedOut),
         Interlocked.Read(ref _routedIn),
         Interlocked.Read(ref _blocked),
         Interlocked.Read(ref _droppedV6),
         Interlocked.Read(ref _passed),
-        _nat.Count);
+        _nat.Count,
+        Interlocked.Read(ref _dnsSteered));
 
     /// <summary>Computes per-app upload/download rates since the last sample.</summary>
     public IReadOnlyList<AppTrafficDto> SampleTraffic()
@@ -484,11 +562,24 @@ public sealed unsafe class RoutingEngine : IDisposable
                 }
 
                 ushort sport = (ushort)((p[ihl] << 8) | p[ihl + 1]);
+                ushort dport = (ushort)((p[ihl + 2] << 8) | p[ihl + 3]);
                 uint pid = ResolvePortPid(proto, sport, isV6);
                 EvaluatedRuleAction action = ResolveActionForPid(pid);
 
                 if (action.Kind == RuleActionKind.PassThrough)
                 {
+                    // Rescue system DNS (e.g. Dnscache svchost.exe) queries leaving an adapter whose internet dropped.
+                    if (!isV6 && dport == 53 && len >= (uint)(ihl + 8))
+                    {
+                        PolicySnapshot curPolicy = _policy;
+                        uint origSrc = *(uint*)(p + 12);
+                        if (curPolicy.RescueDnsRoute is { } rescue && curPolicy.DeadAdapterIps.Contains(origSrc))
+                        {
+                            SteerIpv4Packet(p, len, &addr, proto, sport, dport, rescue, string.Empty);
+                            continue;
+                        }
+                    }
+
                     if (_processes.TryGetProcess(pid, out var passProc))
                     {
                         RecordTraffic(passProc.ExePath, "Default", AdapterKind.Other, len, upload: true);
@@ -506,57 +597,82 @@ public sealed unsafe class RoutingEngine : IDisposable
 
                 if (isV6)
                 {
-                    // IPv6 leak prevention: reject IPv6 TCP SYN with an instant RST so browsers
-                    // fall back to IPv4 immediately instead of hanging on Happy Eyeballs timeouts.
+                    // IPv6 leak prevention: reject IPv6 TCP SYN with an instant RST and UDP :53 with
+                    // ICMPv6 Port Unreachable so apps fall back to IPv4 immediately without timeouts.
                     if (proto == 6 && len >= 60 && (p[53] & 0x12) == 0x02)
                     {
                         SendIpv6TcpRst(p, &addr);
+                    }
+                    else if (proto == 17 && dport == 53 && len >= 48)
+                    {
+                        SendIpv6IcmpDnsUnreachable(p, len, &addr);
                     }
                     Interlocked.Increment(ref _droppedV6);
                     continue;
                 }
 
-                if (!IPAddress.TryParse(action.SourceIPv4, out IPAddress? targetIpObj))
+                PolicySnapshot policy = _policy;
+                if (!policy.RoutesByIfIdx.TryGetValue(action.InterfaceIndex, out CompiledRoute? route))
                 {
                     WinDivertNative.WinDivertSend(_hOut, p, len, out _, &addr);
                     Interlocked.Increment(ref _passed);
                     continue;
                 }
 
-                uint targetIp = BitConverter.ToUInt32(targetIpObj.GetAddressBytes());
-                uint src = *(uint*)(p + 12);
                 string exePath = _processes.TryGetProcess(pid, out var pInfo) ? pInfo.ExePath : string.Empty;
-                (string adapterName, AdapterKind adapterKind) = _policy.AdapterMetaByIfIdx.TryGetValue(action.InterfaceIndex, out var meta)
-                    ? meta
-                    : ($"if#{action.InterfaceIndex}", AdapterKind.Other);
-                RecordTraffic(exePath, adapterName, adapterKind, len, upload: true);
-
-                if (src == targetIp)
-                {
-                    WinDivertNative.WinDivertSend(_hOut, p, len, out _, &addr);
-                    Interlocked.Increment(ref _passed);
-                    continue;
-                }
-
-                uint dst = *(uint*)(p + 16);
-                ushort dport = (ushort)((p[ihl + 2] << 8) | p[ihl + 3]);
-                var natKey = new NatKey(proto, sport, dst, dport);
-                if (_nat.TryGetValue(natKey, out NatEntry? existingNat))
-                {
-                    Volatile.Write(ref existingNat.LastSeenTicks, Environment.TickCount64);
-                }
-                else
-                {
-                    _nat[natKey] = new NatEntry(src, addr.IfIdx, addr.SubIfIdx, exePath, adapterName, adapterKind);
-                }
-
-                *(uint*)(p + 12) = targetIp;
-                addr.IfIdx = (uint)action.InterfaceIndex;
-                addr.SubIfIdx = 0;
-                WinDivertNative.WinDivertHelperCalcChecksums(p, len, &addr, 0);
-                WinDivertNative.WinDivertSend(_hOut, p, len, out _, &addr);
-                Interlocked.Increment(ref _routedOut);
+                SteerIpv4Packet(p, len, &addr, proto, sport, dport, route, exePath);
             }
+        }
+    }
+
+    private void SteerIpv4Packet(
+        byte* p,
+        uint len,
+        DivertAddress* addr,
+        byte proto,
+        ushort sport,
+        ushort dport,
+        CompiledRoute route,
+        string exePath)
+    {
+        uint origSrc = *(uint*)(p + 12);
+        uint origDst = *(uint*)(p + 16);
+        bool isDns = dport == 53;
+        uint wireDst = isDns && route.PrimaryDnsIp != 0 && !route.AdapterDnsIps.Contains(origDst)
+            ? route.PrimaryDnsIp
+            : origDst;
+
+        RecordTraffic(exePath, route.AdapterName, route.AdapterKind, len, upload: true);
+
+        if (origSrc == route.SourceIp && wireDst == origDst)
+        {
+            WinDivertNative.WinDivertSend(_hOut, p, len, out _, addr);
+            Interlocked.Increment(ref _passed);
+            return;
+        }
+
+        var natKey = new NatKey(proto, sport, wireDst, dport);
+        if (_nat.TryGetValue(natKey, out NatEntry? existingNat) &&
+            existingNat.OrigSrcIp == origSrc &&
+            existingNat.OrigDstIp == origDst)
+        {
+            Volatile.Write(ref existingNat.LastSeenTicks, Environment.TickCount64);
+        }
+        else
+        {
+            _nat[natKey] = new NatEntry(origSrc, origDst, addr->IfIdx, addr->SubIfIdx, exePath, route.AdapterName, route.AdapterKind);
+        }
+
+        *(uint*)(p + 12) = route.SourceIp;
+        *(uint*)(p + 16) = wireDst;
+        addr->IfIdx = (uint)route.InterfaceIndex;
+        addr->SubIfIdx = 0;
+        WinDivertNative.WinDivertHelperCalcChecksums(p, len, addr, 0);
+        WinDivertNative.WinDivertSend(_hOut, p, len, out _, addr);
+        Interlocked.Increment(ref _routedOut);
+        if (isDns)
+        {
+            Interlocked.Increment(ref _dnsSteered);
         }
     }
 
@@ -599,6 +715,7 @@ public sealed unsafe class RoutingEngine : IDisposable
                 if (_nat.TryGetValue(new NatKey(proto, dport, src, sport), out NatEntry? entry))
                 {
                     Volatile.Write(ref entry.LastSeenTicks, Environment.TickCount64);
+                    *(uint*)(p + 12) = entry.OrigDstIp;
                     *(uint*)(p + 16) = entry.OrigSrcIp;
                     addr.IfIdx = entry.OrigIfIdx;
                     addr.SubIfIdx = entry.OrigSubIfIdx;
@@ -614,8 +731,8 @@ public sealed unsafe class RoutingEngine : IDisposable
                     if (action.Kind == RuleActionKind.RouteToAdapter &&
                         _processes.TryGetProcess(pid, out var pInfo))
                     {
-                        (string adapterName, AdapterKind adapterKind) = _policy.AdapterMetaByIfIdx.TryGetValue(action.InterfaceIndex, out var meta)
-                            ? meta
+                        (string adapterName, AdapterKind adapterKind) = _policy.RoutesByIfIdx.TryGetValue(action.InterfaceIndex, out CompiledRoute? route)
+                            ? (route.AdapterName, route.AdapterKind)
                             : ($"if#{action.InterfaceIndex}", AdapterKind.Other);
                         RecordTraffic(pInfo.ExePath, adapterName, adapterKind, len, upload: false);
                     }
@@ -667,6 +784,51 @@ public sealed unsafe class RoutingEngine : IDisposable
         addr->Bits &= ~(1u << 17);
         WinDivertNative.WinDivertHelperCalcChecksums(p, 60, addr, 0);
         WinDivertNative.WinDivertSend(_hOut, p, 60, out _, addr);
+    }
+
+    private void SendIpv6IcmpDnsUnreachable(byte* p, uint origLen, DivertAddress* addr)
+    {
+        byte* pkt = stackalloc byte[160];
+        uint invocLen = Math.Min(origLen, 88u);
+        ushort payloadLen = (ushort)(8 + invocLen);
+
+        // IPv6 header (40 bytes)
+        pkt[0] = 0x60;
+        pkt[1] = 0;
+        pkt[2] = 0;
+        pkt[3] = 0;
+        pkt[4] = (byte)(payloadLen >> 8);
+        pkt[5] = (byte)(payloadLen & 0xFF);
+        pkt[6] = 58; // ICMPv6
+        pkt[7] = 64; // Hop limit
+
+        // Swap src (8..23) and dst (24..39)
+        for (int i = 0; i < 16; i++)
+        {
+            pkt[8 + i] = p[24 + i];
+            pkt[24 + i] = p[8 + i];
+        }
+
+        // ICMPv6 Destination Unreachable (Type 1), Port Unreachable (Code 4)
+        pkt[40] = 1;
+        pkt[41] = 4;
+        pkt[42] = 0;
+        pkt[43] = 0;
+        pkt[44] = 0;
+        pkt[45] = 0;
+        pkt[46] = 0;
+        pkt[47] = 0;
+
+        for (uint i = 0; i < invocLen; i++)
+        {
+            pkt[48 + i] = p[i];
+        }
+
+        DivertAddress replyAddr = *addr;
+        replyAddr.Bits &= ~(1u << 17);
+        uint totalLen = 40u + payloadLen;
+        WinDivertNative.WinDivertHelperCalcChecksums(pkt, totalLen, &replyAddr, 0);
+        WinDivertNative.WinDivertSend(_hOut, pkt, totalLen, out _, &replyAddr);
     }
 
     public void Dispose()

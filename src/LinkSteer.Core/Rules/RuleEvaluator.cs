@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using LinkSteer.Core.Adapters;
 
 namespace LinkSteer.Core.Rules;
@@ -5,6 +7,55 @@ namespace LinkSteer.Core.Rules;
 /// <summary>Evaluates routing rules against live adapters and process trees.</summary>
 public static class RuleEvaluator
 {
+    /// <summary>Public IPv4 DNS fallback used when a target adapter reports no usable IPv4 DNS server.</summary>
+    public const string FallbackDnsIPv4 = "1.1.1.1";
+
+    /// <summary>Returns true when <paramref name="candidate"/> is a unicast, non-loopback, non-APIPA IPv4 DNS server.</summary>
+    public static bool IsUsableDnsIPv4(string? candidate)
+    {
+        if (!IPAddress.TryParse(candidate, out IPAddress? ip) ||
+            ip.AddressFamily != AddressFamily.InterNetwork ||
+            IPAddress.IsLoopback(ip))
+        {
+            return false;
+        }
+
+        byte[] b = ip.GetAddressBytes();
+        if (b[0] == 0 || b[0] >= 224)
+        {
+            return false;
+        }
+
+        if (b[0] == 169 && b[1] == 254)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Returns distinct, usable IPv4 DNS servers configured on <paramref name="adapter"/>.</summary>
+    public static IReadOnlyList<string> GetUsableDnsIPv4s(NetworkAdapterInfo adapter)
+    {
+        ArgumentNullException.ThrowIfNull(adapter);
+        var result = new List<string>();
+        foreach (string dns in adapter.DnsServers)
+        {
+            if (IsUsableDnsIPv4(dns) && !result.Contains(dns, StringComparer.Ordinal))
+            {
+                result.Add(dns);
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Selects the primary usable IPv4 DNS server for <paramref name="adapter"/>, or <see cref="FallbackDnsIPv4"/>.</summary>
+    public static string SelectAdapterDnsIPv4(NetworkAdapterInfo adapter)
+    {
+        ArgumentNullException.ThrowIfNull(adapter);
+        IReadOnlyList<string> usable = GetUsableDnsIPv4s(adapter);
+        return usable.Count > 0 ? usable[0] : FallbackDnsIPv4;
+    }
     /// <summary>Evaluates a single rule against the current adapter snapshot.</summary>
     public static EvaluatedRuleAction Evaluate(
         AppRule? rule,
@@ -21,10 +72,14 @@ public static class RuleEvaluator
         NetworkAdapterInfo? resolved = AdapterMatcher.Resolve(rule.TargetAdapter, adapters);
         if (resolved is not null && resolved.IsRoutable)
         {
+            IReadOnlyList<string> usableDns = GetUsableDnsIPv4s(resolved);
+            string primaryDns = usableDns.Count > 0 ? usableDns[0] : FallbackDnsIPv4;
             return new EvaluatedRuleAction(
                 RuleActionKind.RouteToAdapter,
                 resolved.InterfaceIndex,
-                resolved.IPv4Addresses[0]);
+                resolved.IPv4Addresses[0],
+                primaryDns,
+                usableDns);
         }
 
         return rule.Fallback == FallbackBehavior.BlockApp

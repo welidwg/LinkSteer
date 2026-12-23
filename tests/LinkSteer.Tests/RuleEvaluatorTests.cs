@@ -85,4 +85,40 @@ public sealed class RuleEvaluatorTests
         Assert.Equal(steamRule.Id, RuleEvaluator.MatchProcess(@"D:\Steam\steam.exe", 300, procs, rules)?.Id);
         Assert.Null(RuleEvaluator.MatchProcess(@"D:\Steam\steamapps\game.exe", 400, procs, rules));
     }
+
+    [Fact]
+    public void EvaluateUsesAdapterConfiguredIPv4DnsServer()
+    {
+        NetworkAdapterInfo adapter = MakeAdapter("{G-USB}") with
+        {
+            IPv4DnsServers = ["172.20.10.1", "8.8.8.8"]
+        };
+        var rule = new AppRule(Guid.NewGuid(), "FC27.exe", adapter.ToRef());
+
+        EvaluatedRuleAction action = RuleEvaluator.Evaluate(rule, [adapter], globalEnabled: true);
+
+        Assert.Equal(RuleActionKind.RouteToAdapter, action.Kind);
+        Assert.Equal("172.20.10.1", action.TargetDnsIPv4);
+        Assert.NotNull(action.AdapterDnsIPv4s);
+        Assert.Equal(["172.20.10.1", "8.8.8.8"], action.AdapterDnsIPv4s);
+    }
+
+    [Fact]
+    public void EvaluateSkipsInvalidOrApipaDnsAndFallsBackToCloudflare()
+    {
+        NetworkAdapterInfo adapter = MakeAdapter("{G-USB}") with
+        {
+            IPv4DnsServers = ["127.0.0.1", "169.254.1.1", "0.0.0.0", "fec0:0:0:ffff::1"]
+        };
+        var rule = new AppRule(Guid.NewGuid(), "FC27.exe", adapter.ToRef());
+
+        EvaluatedRuleAction action = RuleEvaluator.Evaluate(rule, [adapter], globalEnabled: true);
+
+        Assert.Equal(RuleActionKind.RouteToAdapter, action.Kind);
+        Assert.Equal(RuleEvaluator.FallbackDnsIPv4, action.TargetDnsIPv4);
+        Assert.Empty(action.AdapterDnsIPv4s!);
+
+        NetworkAdapterInfo noDns = MakeAdapter("{G-WIFI}") with { IPv4DnsServers = [] };
+        Assert.Equal(RuleEvaluator.FallbackDnsIPv4, RuleEvaluator.SelectAdapterDnsIPv4(noDns));
+    }
 }

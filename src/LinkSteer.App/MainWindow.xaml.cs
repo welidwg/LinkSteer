@@ -205,6 +205,7 @@ public partial class MainWindow : FluentWindow
             : status.EngineRunning
                 ? Strings.ActiveRulesFormat.Replace("{0}", status.ActiveRuleCount.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
                 : Strings.StatusNoRules;
+        StatsFooter.ToolTip = $"Out: {status.Stats.RoutedOutPackets} | In: {status.Stats.RoutedInPackets} | DNS steered: {status.Stats.DnsSteeredPackets} | NAT: {status.Stats.ActiveNatEntries}";
 
         string stateLabel = status.GlobalEnabled ? $"Active ({status.ActiveRuleCount} rules)" : "Paused";
         string latSummary = string.Join(" | ", _adapterItems
@@ -1174,7 +1175,10 @@ public partial class MainWindow : FluentWindow
         {
             InterfaceGuid = a.InterfaceGuid;
             Name = a.Name;
-            Description = a.Description;
+            string effectiveDns = RuleEvaluator.SelectAdapterDnsIPv4(a);
+            Description = string.IsNullOrWhiteSpace(a.Description)
+                ? $"DNS: {effectiveDns}"
+                : $"{a.Description}\nDNS: {effectiveDns}";
             Kind = a.Kind;
             _baseStatus = a.Status.ToString();
             _status = _baseStatus;

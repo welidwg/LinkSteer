@@ -25,6 +25,7 @@
 
 ## Features
 - **One-click per-app routing (TCP & UDP):** Assign apps to Ethernet, Wi-Fi, USB tethering/RNDIS, or VPN directly from segmented lane pills.
+- **Per-adapter DNS steering:** Automatically steers DNS (`:53`) queries of routed apps to their assigned adapter's IPv4 DNS server (with `1.1.1.1` fallback) and rescues system DNS if the default adapter loses internet.
 - **Live adapter cards:** Real-time throughput, latency probe, 1-click public IP check, and metered data caps with automatic fallback.
 - **Automatic fallback & health checks:** Fall back to the default route or block the app if its adapter disconnects, loses internet, or hits its data cap.
 - **App & game discovery:** Searchable app picker, auto-detected Steam/EA/Riot/Epic games, and child-process support for launchers.

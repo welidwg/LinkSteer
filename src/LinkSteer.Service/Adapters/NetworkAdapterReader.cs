@@ -78,6 +78,7 @@ public static class NetworkAdapterReader
         var ipv4 = new List<string>();
         var ipv6 = new List<string>();
         var gateways = new List<string>();
+        var dnsV4 = new List<string>();
         int ifIndex = 0;
 
         try
@@ -100,6 +101,14 @@ public static class NetworkAdapterReader
                 if (gw.Address.AddressFamily == AddressFamily.InterNetwork)
                 {
                     gateways.Add(gw.Address.ToString());
+                }
+            }
+
+            foreach (System.Net.IPAddress dns in props.DnsAddresses)
+            {
+                if (dns.AddressFamily == AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(dns))
+                {
+                    dnsV4.Add(dns.ToString());
                 }
             }
 
@@ -134,7 +143,8 @@ public static class NetworkAdapterReader
             IPv4Addresses: ipv4,
             IPv6Addresses: ipv6,
             IPv4Gateways: gateways,
-            LinkSpeedBps: speed);
+            LinkSpeedBps: speed,
+            IPv4DnsServers: dnsV4);
     }
 
     private static string FormatMac(PhysicalAddress address)

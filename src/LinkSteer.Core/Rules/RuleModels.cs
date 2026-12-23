@@ -30,7 +30,9 @@ public sealed record AppRule(
 public sealed record EvaluatedRuleAction(
     RuleActionKind Kind,
     int InterfaceIndex,
-    string? SourceIPv4)
+    string? SourceIPv4,
+    string? TargetDnsIPv4 = null,
+    IReadOnlyList<string>? AdapterDnsIPv4s = null)
 {
     public static readonly EvaluatedRuleAction PassThrough = new(RuleActionKind.PassThrough, 0, null);
     public static readonly EvaluatedRuleAction Block = new(RuleActionKind.Block, 0, null);

@@ -12,7 +12,7 @@ Read AGENT_RULES.md first.
 - License: GPL-3. Approved.
 - Rules: per exe + optional "apply to child processes".
 - IPv6 of routed apps is blocked (falls back to IPv4).
-- DNS stays on the system default adapter (MVP).
+- DNS: Per-adapter IPv4 DNS steering (port `53` destination+source NAT in WinDivert, `1.1.1.1` fallback, dead-WAN `Dnscache` failover rescue, and instant ICMPv6 Port Unreachable for IPv6 UDP `:53`).
 - Distribution: classic installer (Inno Setup) on GitHub Releases, no auto-update in MVP.
 - Stack (approved): C#/.NET 10 everywhere. Windows Service (LocalSystem) + WPF UI (WPF-UI, H.NotifyIcon), named-pipe JSON IPC with ACL + validation, JSON storage in `%ProgramData%\LinkSteer\`, adapters matched by interface GUID (MAC/description fallback), ETW for processes/traffic, WinDivert drop for block fallback (no persistent system changes), xUnit + analyzers (warnings as errors), Inno Setup installer.
 - Branding: **LinkSteer** (renamed from AppLanes / NetLanes) + kinetic **LinkSteer** vector logo (`assets/branding/linksteer-logo-dark.png`, `linksteer-logo-light.png`, `linksteer.ico`). Verified with **EA FC (`FC27.exe`)**, **Valorant (Practice Range, Riot Vanguard)**, **Brave**, and **Steam**.
@@ -38,6 +38,7 @@ See `ARCHITECTURE.md` and `AGENT_RULES.md`.
 - README visuals, `.NET 10` auto-setup & SHA-256 checksums (`feat/readme-installer-polish`): Added Inno Setup `.NET 10 Desktop Runtime` detection + 1-click download/install, `UninstallDisplayIcon` & `RunOnceId` cleanup (0 ISCC warnings), `.exe.sha256` checksum generation in `publish.ps1` and upload in `release.yml`, unit test verifying `UpdateChecker` skips `.sha256` assets, dashboard showcase screenshot (`assets/screenshots/dashboard-dark.png`), and hero logo/badges in `README.md`.
 - Dashboard UI restyle (`feat/dashboard-ui-polish`): Restyled `MainWindow.xaml` and `MainWindow.xaml.cs` to match `assets/screenshots/dashboard-dark.png` with custom dark/light slate palettes, `WindowBackdropType="None"` solid surface, theme-synced titlebar logo, pill routing toggle, royal-blue/crimson buttons, full-width equal-height `UniformGrid` adapter cards, rounded cap progress bar, hover-safe segmented lane pills, styled `Child`/`Block`/`✕` controls, and rounded icon/monogram app badges.
 - Pre-`v0.4.0` polish (`feat/pre-v0.4-polish`): Defaulted startup to Dark Slate and persisted `Theme`/`Language`/`ShowAllAdapters` in `UserSettings`; added subtle `v0.4.0` version readout in the footer and consistent `<Version>0.4.0</Version>` in `Directory.Build.props`; added automatic legacy migration from `%ProgramData%`/`%LocalAppData%\AppLanes` and `NetLanes` in `ConfigStore` and `ProfileStore` with unit tests; completed EN/FR/AR translations for all dashboard controls, lane defaults, toggles, and tray menu items.
+- Per-adapter DNS steering (`feat/per-adapter-dns-steering`): Read per-adapter IPv4 DNS servers (`NetworkAdapterReader`), select usable DNS or `1.1.1.1` fallback (`RuleEvaluator`), perform zero-allocation port-53 source+destination NAT with reverse-NAT (`RoutingEngine`), rescue `Dnscache` queries leaving dead-WAN adapters, send instant ICMPv6 Port Unreachable for IPv6 UDP `:53`, expose `DnsSteeredPackets` in `EngineStatsDto` and UI tooltips, and add unit tests.
 
 ## In progress
 - None (MVP + installer complete).
