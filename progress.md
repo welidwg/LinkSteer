@@ -39,12 +39,13 @@ See `ARCHITECTURE.md` and `AGENT_RULES.md`.
 - Dashboard UI restyle (`feat/dashboard-ui-polish`): Restyled `MainWindow.xaml` and `MainWindow.xaml.cs` to match `assets/screenshots/dashboard-dark.png` with custom dark/light slate palettes, `WindowBackdropType="None"` solid surface, theme-synced titlebar logo, pill routing toggle, royal-blue/crimson buttons, full-width equal-height `UniformGrid` adapter cards, rounded cap progress bar, hover-safe segmented lane pills, styled `Child`/`Block`/`✕` controls, and rounded icon/monogram app badges.
 - Pre-`v0.4.0` polish (`feat/pre-v0.4-polish`): Defaulted startup to Dark Slate and persisted `Theme`/`Language`/`ShowAllAdapters` in `UserSettings`; added subtle `v0.4.0` version readout in the footer and consistent `<Version>0.4.0</Version>` in `Directory.Build.props`; added automatic legacy migration from `%ProgramData%`/`%LocalAppData%\AppLanes` and `NetLanes` in `ConfigStore` and `ProfileStore` with unit tests; completed EN/FR/AR translations for all dashboard controls, lane defaults, toggles, and tray menu items.
 - Per-adapter DNS steering (`feat/per-adapter-dns-steering`): Read per-adapter IPv4 DNS servers (`NetworkAdapterReader`), select usable DNS or `1.1.1.1` fallback (`RuleEvaluator`), perform zero-allocation port-53 source+destination NAT with reverse-NAT (`RoutingEngine`), rescue `Dnscache` queries leaving dead-WAN adapters, send instant ICMPv6 Port Unreachable for IPv6 UDP `:53`, expose `DnsSteeredPackets` in `EngineStatsDto` and UI tooltips, and add unit tests.
+- Interactive landing page (`feat/landing-page`): Added Dark/Light Slate static site in `docs/` (`index.html`, `styles.css`, `app.js`, self-contained `docs/assets/`) with live lane-switching & Ethernet-outage DNS rescue demo, live GitHub Releases download + `.sha256` lookup, privacy ledger, FAQ, and GitHub Pages workflow (`.github/workflows/pages.yml`).
 
 ## In progress
 - None (MVP + installer complete).
 
 ## Next
-- Landing page / GitHub release (deferred per user request).
+- Smart `Auto` (lowest-ping) lane pill & WinGet manifest (`v0.5.0`).
 
 ## Known issues
 - WinDivert 2.2.2 driver is signed by a third party (Chinese company). Anti-cheat/trust risk; retest EA FC every phase.

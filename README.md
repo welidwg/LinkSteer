@@ -15,7 +15,7 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20(x64)-2563eb)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-10b981)](LICENSE)
 
-**[Download Latest Release (`LinkSteer-Setup-*.exe`)](https://github.com/welidwg/LinkSteer/releases/latest)**
+**[Live Website & Interactive Demo](https://welidwg.github.io/LinkSteer/)** · **[Download Latest Release (`LinkSteer-Setup-*.exe`)](https://github.com/welidwg/LinkSteer/releases/latest)**
 
 <br>
 
