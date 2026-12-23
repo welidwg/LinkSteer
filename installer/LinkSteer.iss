@@ -19,6 +19,7 @@ LicenseFile=..\third_party\WinDivert-2.2.2-A\LICENSE
 OutputDir=..\dist
 OutputBaseFilename=LinkSteer-Setup-{#MyAppVersion}
 SetupIconFile=..\assets\branding\linksteer.ico
+UninstallDisplayIcon={app}\App\{#MyAppExeName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -50,22 +51,115 @@ Filename: "sc.exe"; Parameters: "start {#ServiceName}"; Flags: runhidden; Status
 Filename: "{app}\App\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
-Filename: "taskkill.exe"; Parameters: "/IM {#MyAppExeName} /F"; Flags: runhidden
-Filename: "sc.exe"; Parameters: "stop {#ServiceName}"; Flags: runhidden
-Filename: "sc.exe"; Parameters: "delete {#ServiceName}"; Flags: runhidden
-Filename: "sc.exe"; Parameters: "stop WinDivert"; Flags: runhidden
-Filename: "sc.exe"; Parameters: "delete WinDivert"; Flags: runhidden
-Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v LinkSteer /f"; Flags: runhidden
-Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v AppLanes /f"; Flags: runhidden
-Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v NetLanes /f"; Flags: runhidden
+Filename: "taskkill.exe"; Parameters: "/IM {#MyAppExeName} /F"; Flags: runhidden; RunOnceId: "KillApp"
+Filename: "sc.exe"; Parameters: "stop {#ServiceName}"; Flags: runhidden; RunOnceId: "StopSvc"
+Filename: "sc.exe"; Parameters: "delete {#ServiceName}"; Flags: runhidden; RunOnceId: "DelSvc"
+Filename: "sc.exe"; Parameters: "stop WinDivert"; Flags: runhidden; RunOnceId: "StopWinDivert"
+Filename: "sc.exe"; Parameters: "delete WinDivert"; Flags: runhidden; RunOnceId: "DelWinDivert"
+Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v LinkSteer /f"; Flags: runhidden; RunOnceId: "DelRunLinkSteer"
+Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v AppLanes /f"; Flags: runhidden; RunOnceId: "DelRunAppLanes"
+Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v NetLanes /f"; Flags: runhidden; RunOnceId: "DelRunNetLanes"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commonappdata}\LinkSteer"
 
 [Code]
+const
+  DotNet10RuntimeUrl = 'https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe';
+  DotNet10InstallerFile = 'windowsdesktop-runtime-win-x64.exe';
+
+var
+  DownloadPage: TDownloadWizardPage;
+  NeedDotNetInstall: Boolean;
+
+function IsDotNet10DesktopInstalled: Boolean;
+var
+  FindRec: TFindRec;
+  DotNetRoot: String;
+begin
+  Result := False;
+  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*'), FindRec) then
+  begin
+    try
+      Result := True;
+    finally
+      FindClose(FindRec);
+    end;
+    Exit;
+  end;
+
+  DotNetRoot := GetEnv('DOTNET_ROOT');
+  if DotNetRoot <> '' then
+  begin
+    if FindFirst(AddBackslash(DotNetRoot) + 'shared\Microsoft.WindowsDesktop.App\10.*', FindRec) then
+    begin
+      try
+        Result := True;
+      finally
+        FindClose(FindRec);
+      end;
+    end;
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Choice: Integer;
+begin
+  Result := True;
+  if CurPageID = wpReady then
+  begin
+    NeedDotNetInstall := False;
+    if not IsDotNet10DesktopInstalled then
+    begin
+      if WizardSilent then
+        Choice := IDYES
+      else
+        Choice := SuppressibleMsgBox(
+          'LinkSteer requires the Microsoft .NET 10.0 Desktop Runtime (x64), which was not detected on this PC.' + #13#10#13#10 +
+          'Click Yes to automatically download and install it now (~60 MB), No to continue without installing it, or Cancel to abort setup.',
+          mbConfirmation, MB_YESNOCANCEL, IDYES);
+
+      if Choice = IDCANCEL then
+      begin
+        Result := False;
+        Exit;
+      end;
+
+      if Choice = IDYES then
+      begin
+        DownloadPage.Clear;
+        DownloadPage.Add(DotNet10RuntimeUrl, DotNet10InstallerFile, '');
+        DownloadPage.Show;
+        try
+          try
+            DownloadPage.Download;
+            NeedDotNetInstall := True;
+            Result := True;
+          except
+            if DownloadPage.AbortedByUser then
+              Log('Aborted by user.')
+            else
+              SuppressibleMsgBox(AddPeriod(GetExceptionMessage), mbCriticalError, MB_OK, IDOK);
+            Result := False;
+          end;
+        finally
+          DownloadPage.Hide;
+        end;
+      end;
+    end;
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
+  Args: String;
 begin
   if CurStep = ssInstall then
   begin
@@ -81,5 +175,22 @@ begin
     Exec('sc.exe', 'stop WinDivert', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     Exec('sc.exe', 'delete WinDivert', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     Sleep(500);
+
+    if NeedDotNetInstall and FileExists(ExpandConstant('{tmp}\' + DotNet10InstallerFile)) then
+    begin
+      WizardForm.StatusLabel.Caption := 'Installing Microsoft .NET 10.0 Desktop Runtime...';
+      if WizardSilent then
+        Args := '/install /quiet /norestart'
+      else
+        Args := '/install /passive /norestart';
+      Exec(ExpandConstant('{tmp}\' + DotNet10InstallerFile), Args, '', SW_SHOW, ewWaitUntilTerminated, ResultCode);
+      if (ResultCode <> 0) and (ResultCode <> 1638) and (ResultCode <> 3010) then
+      begin
+        SuppressibleMsgBox(
+          'Microsoft .NET 10.0 Desktop Runtime installer exited with code ' + IntToStr(ResultCode) +
+          '. You may need to install .NET 10 Desktop Runtime manually before LinkSteer can start.',
+          mbError, MB_OK, IDOK);
+      end;
+    end;
   end;
 end;

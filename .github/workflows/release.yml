@@ -37,5 +37,7 @@ jobs:
       - name: Upload GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist\LinkSteer-Setup-*.exe
+          files: |
+            dist\LinkSteer-Setup-*.exe
+            dist\LinkSteer-Setup-*.exe.sha256
           generate_release_notes: true
