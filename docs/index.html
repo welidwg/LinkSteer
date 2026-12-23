@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkSteer — Per-App Network &amp; DNS Steering for Windows</title>
+  <meta name="description" content="Steer each Windows application (TCP &amp; UDP) and its DNS queries onto the network adapter you choose — Ethernet, Wi-Fi, USB tethering, or VPN — with zero DLL injection.">
+  <meta property="og:title" content="LinkSteer — Per-App Network &amp; DNS Steering for Windows">
+  <meta property="og:description" content="Keep your game on USB tethering while downloads stay on Ethernet or Wi-Fi. Lightweight WinDivert routing, per-adapter DNS steering, data caps, and instant panic reset.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://welidwg.github.io/LinkSteer/">
+  <meta property="og:image" content="https://welidwg.github.io/LinkSteer/assets/dashboard-dark.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LinkSteer — Per-App Network &amp; DNS Steering for Windows">
+  <meta name="twitter:description" content="Per-app TCP/UDP &amp; DNS steering for Windows 10/11. Open-source (GPL-3.0), zero telemetry, zero DLL injection.">
+  <meta name="twitter:image" content="https://welidwg.github.io/LinkSteer/assets/dashboard-dark.png">
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <img id="nav-logo" src="assets/logo-dark.png" alt="LinkSteer logo">
+        <span>LinkSteer</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#demo">Demo</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" class="btn btn-icon" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">☀</button>
+        <a class="btn btn-sm" href="https://github.com/welidwg/LinkSteer" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a id="nav-download" class="btn btn-primary btn-sm" href="https://github.com/welidwg/LinkSteer/releases/latest">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Open-source Windows 10 / 11 utility · GPL-3.0</span>
+        </div>
+
+        <h1>Steer every Windows app onto the link you choose.</h1>
+        <p class="hero-lead">
+          Route individual TCP &amp; UDP apps — and their DNS queries — through Ethernet, Wi-Fi, USB tethering, or VPN with zero DLL injection, zero telemetry, and instant panic reset.
+        </p>
+
+        <div class="hero-cta">
+          <a id="download-btn" class="btn btn-primary" href="https://github.com/welidwg/LinkSteer/releases/latest">
+            Download LinkSteer v0.4.0
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/welidwg/LinkSteer" target="_blank" rel="noopener noreferrer">
+            View Source on GitHub
+          </a>
+        </div>
+
+        <div id="release-meta" class="hero-meta">
+          v0.4.0 · Windows 10 / 11 (x64) · Auto-installs .NET 10 Desktop Runtime if missing
+        </div>
+
+        <div class="verify-bar">
+          <code id="hash-cmd">Get-FileHash .\LinkSteer-Setup-*.exe -Algorithm SHA256</code>
+          <button id="copy-hash-btn" class="btn btn-sm" type="button">Copy</button>
+          <a id="sha-link" class="sha-link" href="https://github.com/welidwg/LinkSteer/releases/latest" target="_blank" rel="noopener noreferrer">.sha256</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo" class="demo-section">
+      <div class="container">
+        <div class="demo-toolbar">
+          <span class="demo-hint">Interactive preview — click any lane pill, toggle <strong>Child</strong>/<strong>Block</strong>, cycle <strong>Cap</strong>, or simulate an ISP outage.</span>
+          <button id="outage-toggle" class="outage-btn" type="button" aria-pressed="false">
+            <span class="status-pip" aria-hidden="true"></span>
+            <span id="outage-label">Simulate Ethernet Outage</span>
+          </button>
+        </div>
+
+        <div class="app-window" aria-label="Interactive LinkSteer dashboard demo">
+          <div class="win-titlebar">
+            <div class="win-title">
+              <img id="win-logo" src="assets/logo-dark.png" alt="">
+              <span>LinkSteer</span>
+            </div>
+            <div class="win-captions" aria-hidden="true">
+              <span>—</span>
+              <span>□</span>
+              <span>✕</span>
+            </div>
+          </div>
+
+          <div class="win-header">
+            <div class="win-status">
+              <span id="svc-dot" class="win-dot" aria-hidden="true"></span>
+              <span id="svc-text">Service connected</span>
+              <span id="rescue-badge" class="rescue-pill" hidden>System DNS rescued via Mobile USB</span>
+            </div>
+
+            <div class="win-controls">
+              <button id="panic-btn" class="btn btn-danger btn-sm" type="button">Panic Reset</button>
+              <label class="switch-label">
+                <button id="routing-switch" class="switch-track" type="button" role="switch" aria-checked="true" aria-label="Routing Enabled">
+                  <span class="switch-thumb"></span>
+                </button>
+                <span>Routing Enabled</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="adapters-grid" class="adapters-grid"></div>
+
+          <div class="apps-card">
+            <div class="apps-header">
+              <h2>Apps</h2>
+              <span class="demo-hint" style="font-size: 12px;">Click a lane to steer instantly</span>
+            </div>
+            <div id="apps-list" class="apps-list"></div>
+
+            <div id="active-now-wrap" class="active-now">
+              <div class="active-now-title">Active now</div>
+              <div id="active-now-chips" class="chips-wrap"></div>
+            </div>
+          </div>
+
+          <div class="win-footer">
+            <span id="win-footer-stats" class="mono">4 active rules · DNS steered: 128</span>
+            <span id="win-footer-version" class="mono">v0.4.0</span>
+          </div>
+        </div>
+
+        <noscript>
+          <p style="margin-top:16px;"><img src="assets/dashboard-dark.png" alt="LinkSteer Dashboard" style="width:100%;border-radius:10px;border:1px solid #30363d;"></p>
+        </noscript>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="section">
+      <div class="container">
+        <h2>How LinkSteer works</h2>
+        <p class="section-sub">Engineered for low latency, predictable failover, and zero persistent changes to your Windows network stack.</p>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <h3>In-Memory Packet NAT (WinDivert 2.2.2)</h3>
+            <p><code>LinkSteer.Service</code> attributes sockets at <code>Layer.Socket</code> and rewrites IPv4 TCP/UDP flows at <code>Layer.Network</code> with ~30 µs median overhead. No proxy configuration, no DLL injection, and no API hooking.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>Per-Adapter DNS Steering &amp; Rescue</h3>
+            <p>Outbound port <code>53</code> queries are destination- and source-NATed to each app’s assigned adapter DNS (<code>1.1.1.1</code> fallback). If your primary router drops internet, system <code>Dnscache</code> queries are rescued over your healthy link.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>Data Caps &amp; Automatic Fallback</h3>
+            <p>Cycle metered data caps (<code>5 / 10 / 25 / 50 GB</code>) on any USB tethering or hotspot card, and pick per app whether to fall back to the default route or hard-block traffic when an adapter disconnects or hits its limit.</p>
+          </article>
+
+          <article class="feature-card">
+            <h3>Least-Privilege Service &amp; 0% Idle UI</h3>
+            <p>Only the background Windows Service runs elevated. <code>LinkSteer.exe</code> runs as a standard user over an ACL-locked named pipe (<code>LinkSteer.Service.Ipc</code>) and pauses polling when minimized to the system tray.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" class="section">
+      <div class="container">
+        <h2>Network &amp; privacy transparency</h2>
+        <p class="section-sub">Zero telemetry, zero accounts, and zero traffic relaying. Here are the only outbound connections LinkSteer ever makes:</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Destination</th>
+                <th>Frequency</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>1.1.1.1:80</code></td>
+                <td>Every 10s per routable adapter</td>
+                <td>Lightweight TCP connect check to measure latency and detect “Up but No Internet”.</td>
+              </tr>
+              <tr>
+                <td><code>api.github.com</code></td>
+                <td>Startup &amp; manual check</td>
+                <td>Optional update check for newer releases (toggleable in Settings → Check for updates).</td>
+              </tr>
+              <tr>
+                <td><code>api.ipify.org</code></td>
+                <td>Only on button click</td>
+                <td>Triggered strictly when you click <strong>Check IP</strong> on an adapter card.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section">
+      <div class="container">
+        <h2>FAQ</h2>
+        <p class="section-sub">Short, honest answers to common questions before installing.</p>
+
+        <div class="faq-list">
+          <details>
+            <summary>Does it work with online games and anti-cheat?</summary>
+            <p>LinkSteer performs packet-level NAT using the pre-signed <code>WinDivert64.sys</code> driver (LGPL-3.0) with no DLL injection or API hooking. It has been tested with Brave, Steam, EA FC (<code>FC27.exe</code>), and Valorant (Practice Range); always test online anti-cheat titles at your own risk.</p>
+          </details>
+
+          <details>
+            <summary>Do I need to install .NET 10 first?</summary>
+            <p>No. The lightweight <code>LinkSteer-Setup</code> installer automatically checks whether the Microsoft .NET 10 Desktop Runtime (x64) is present and offers a 1-click download and install during setup if needed.</p>
+          </details>
+
+          <details>
+            <summary>Does stopping or uninstalling leave firewall or routing changes behind?</summary>
+            <p>No. Every rule lives strictly in memory inside the WinDivert session. Clicking <strong>Panic Reset</strong>, stopping <code>LinkSteerService</code>, or uninstalling immediately restores stock Windows networking.</p>
+          </details>
+
+          <details>
+            <summary>Do I need to restart an app after switching its lane?</summary>
+            <p>New TCP/UDP connections and DNS lookups steer onto the new adapter immediately. Persistent sockets already open (like an active game match or WebSocket) move over on reconnect or app restart.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>LinkSteer · Released under GPL-3.0 (WinDivert LGPL-3.0)</span>
+      <div class="footer-links">
+        <a href="https://github.com/welidwg/LinkSteer/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/welidwg/LinkSteer/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+        <a href="https://github.com/welidwg/LinkSteer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+        <a href="https://github.com/welidwg/LinkSteer" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
