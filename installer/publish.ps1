@@ -26,6 +26,18 @@ try {
 
     if ($iscc) {
         & $iscc "installer\LinkSteer.iss"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        $exe = Get-Item "dist\LinkSteer-Setup-$Version.exe" -ErrorAction SilentlyContinue
+        if (-not $exe) {
+            $exe = Get-ChildItem "dist\LinkSteer-Setup-*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        }
+        if ($exe) {
+            $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $shaPath = "$($exe.FullName).sha256"
+            [System.IO.File]::WriteAllText($shaPath, "$hash  $($exe.Name)`n", (New-Object System.Text.UTF8Encoding $false))
+            Write-Host "SHA-256 written to $shaPath : $hash"
+        }
     }
     else {
         Write-Host "Published to publish\Service and publish\App. Install Inno Setup 6 and compile installer\LinkSteer.iss to build the setup exe." -ForegroundColor Yellow

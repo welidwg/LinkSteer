@@ -47,4 +47,30 @@ public sealed class UpdateCheckerTests
         Assert.Null(UpdateChecker.ParseIfNewer(json, new Version(0, 2, 0)));
         Assert.Null(UpdateChecker.ParseIfNewer(json, new Version(0, 3, 0)));
     }
+
+    [Fact]
+    public void ParseIfNewerSkipsSha256AssetAndSelectsExeInstaller()
+    {
+        const string json = """
+        {
+          "tag_name": "v0.3.0",
+          "html_url": "https://github.com/welidwg/LinkSteer/releases/tag/v0.3.0",
+          "assets": [
+            {
+              "name": "LinkSteer-Setup-0.3.0.exe.sha256",
+              "browser_download_url": "https://github.com/welidwg/LinkSteer/releases/download/v0.3.0/LinkSteer-Setup-0.3.0.exe.sha256"
+            },
+            {
+              "name": "LinkSteer-Setup-0.3.0.exe",
+              "browser_download_url": "https://github.com/welidwg/LinkSteer/releases/download/v0.3.0/LinkSteer-Setup-0.3.0.exe"
+            }
+          ]
+        }
+        """;
+
+        UpdateInfo? newer = UpdateChecker.ParseIfNewer(json, new Version(0, 2, 0));
+        Assert.NotNull(newer);
+        Assert.Equal("v0.3.0", newer.TagName);
+        Assert.Equal("https://github.com/welidwg/LinkSteer/releases/download/v0.3.0/LinkSteer-Setup-0.3.0.exe", newer.DownloadUrl);
+    }
 }

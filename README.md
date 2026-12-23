@@ -1,8 +1,27 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/linksteer-logo-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/branding/linksteer-logo-light.png">
+  <img src="assets/branding/linksteer-logo-dark.png" alt="LinkSteer Logo" width="88" height="88">
+</picture>
+
 # LinkSteer
 
-Choose which network adapter each Windows application uses — keep your game on USB tethering while your browser and downloads stay on Ethernet or Wi-Fi.
+**Choose which network adapter each Windows application uses** — keep your game on USB tethering while your browser and downloads stay on Ethernet or Wi-Fi.
 
-**[Download Latest Release](https://github.com/welidwg/LinkSteer/releases/latest)** (`LinkSteer-Setup-<version>.exe`)
+[![Latest Release](https://img.shields.io/github/v/release/welidwg/LinkSteer?label=release&color=0ea5e9)](https://github.com/welidwg/LinkSteer/releases/latest)
+[![CI](https://github.com/welidwg/LinkSteer/actions/workflows/ci.yml/badge.svg)](https://github.com/welidwg/LinkSteer/actions/workflows/ci.yml)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20(x64)-2563eb)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-10b981)](LICENSE)
+
+**[Download Latest Release (`LinkSteer-Setup-*.exe`)](https://github.com/welidwg/LinkSteer/releases/latest)**
+
+<br>
+
+<img src="assets/screenshots/dashboard-dark.png" alt="LinkSteer Dashboard" width="900">
+
+</div>
 
 ## Features
 - **One-click per-app routing (TCP & UDP):** Assign apps to Ethernet, Wi-Fi, USB tethering/RNDIS, or VPN directly from segmented lane pills.
@@ -24,10 +43,15 @@ Choose which network adapter each Windows application uses — keep your game on
   - `api.github.com` — optional startup/manual check for newer releases (can be disabled in **Settings → Check for updates**).
   - `api.ipify.org` — contacted only when you click **Check IP** on an adapter card.
 
-## Requirements
-- Windows 10 or Windows 11 (x64)
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [.NET 10 SDK](https://dotnet.microsoft.com/) (only to build from source)
+## Requirements & Install
+- **Windows 10 or Windows 11 (x64)**
+- **[.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)** — if missing, `LinkSteer-Setup-<version>.exe` detects it automatically and offers a 1-click download and install during setup.
+- [.NET 10 SDK](https://dotnet.microsoft.com/) (only needed to build from source)
+
+Every GitHub release includes a `.exe.sha256` checksum file so you can verify your download:
+```powershell
+Get-FileHash .\LinkSteer-Setup-*.exe -Algorithm SHA256
+```
 
 ## Build, Test & Package
 ```powershell
