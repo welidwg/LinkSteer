@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>LinkSteer</value></data>
+  <data name="ServiceConnected" xml:space="preserve"><value>الخدمة متصلة</value></data>
+  <data name="ServiceDisconnected" xml:space="preserve"><value>الخدمة متوقفة (شغّل LinkSteer.Service كمسؤول)</value></data>
+  <data name="GlobalRouting" xml:space="preserve"><value>تفعيل التوجيه</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>تشغيل مع ويندوز</value></data>
+  <data name="PanicReset" xml:space="preserve"><value>إيقاف طارئ</value></data>
+  <data name="ThemeToggle" xml:space="preserve"><value>المظهر</value></data>
+  <data name="TabRules" xml:space="preserve"><value>قواعد التطبيقات</value></data>
+  <data name="TabAdapters" xml:space="preserve"><value>محولات الشبكة</value></data>
+  <data name="TabTraffic" xml:space="preserve"><value>حركة الشبكة</value></data>
+  <data name="AddRule" xml:space="preserve"><value>إضافة قاعدة</value></data>
+  <data name="RemoveRule" xml:space="preserve"><value>إزالة</value></data>
+  <data name="BrowseExe" xml:space="preserve"><value>استعراض .exe...</value></data>
+  <data name="RefreshApps" xml:space="preserve"><value>تحديث التطبيقات</value></data>
+  <data name="IncludeChildren" xml:space="preserve"><value>تضمين العمليات الفرعية (مثل EA App / Steam)</value></data>
+  <data name="FallbackDefault" xml:space="preserve"><value>استخدام المسار الافتراضي</value></data>
+  <data name="FallbackBlock" xml:space="preserve"><value>حظر التطبيق</value></data>
+  <data name="ShowAllAdapters" xml:space="preserve"><value>إظهار المحولات غير المتصلة والافتراضية</value></data>
+  <data name="SearchApps" xml:space="preserve"><value>ابحث عن تطبيق...</value></data>
+  <data name="Retry" xml:space="preserve"><value>إعادة المحاولة</value></data>
+  <data name="DownUsingDefault" xml:space="preserve"><value>غير متصل • المسار الافتراضي</value></data>
+  <data name="DownBlocked" xml:space="preserve"><value>غير متصل • محظور</value></data>
+  <data name="ExportRules" xml:space="preserve"><value>تصدير...</value></data>
+  <data name="ImportRules" xml:space="preserve"><value>استيراد...</value></data>
+  <data name="ChildProcessesShort" xml:space="preserve"><value>العمليات الفرعية</value></data>
+</root>

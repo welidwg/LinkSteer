@@ -36,16 +36,16 @@ jobs:
 
       - name: Restore
         if: steps.changes.outputs.code == 'true'
-        run: dotnet restore AppLanes.slnx
+        run: dotnet restore LinkSteer.slnx
 
       - name: Verify formatting
         if: steps.changes.outputs.code == 'true'
-        run: dotnet format AppLanes.slnx --verify-no-changes
+        run: dotnet format LinkSteer.slnx --verify-no-changes
 
       - name: Build (Release)
         if: steps.changes.outputs.code == 'true'
-        run: dotnet build AppLanes.slnx -c Release --no-restore
+        run: dotnet build LinkSteer.slnx -c Release --no-restore
 
       - name: Test
         if: steps.changes.outputs.code == 'true'
-        run: dotnet test AppLanes.slnx -c Release --no-build --verbosity normal
+        run: dotnet test LinkSteer.slnx -c Release --no-build --verbosity normal

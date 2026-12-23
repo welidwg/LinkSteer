@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LinkSteer.App/LinkSteer.App.csproj" />
+    <Project Path="src/LinkSteer.Core/LinkSteer.Core.csproj" />
+    <Project Path="src/LinkSteer.Engine/LinkSteer.Engine.csproj" />
+    <Project Path="src/LinkSteer.Service/LinkSteer.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LinkSteer.Tests/LinkSteer.Tests.csproj" />
+  </Folder>
+</Solution>

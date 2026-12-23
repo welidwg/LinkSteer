@@ -3,7 +3,7 @@ Read AGENT_RULES.md first.
 # Progress
 
 ## Project summary
-**AppLanes** — Windows 10/11 app that assigns a network adapter to each application (per-app routing, TCP+UDP). A privileged service (`AppLanes.Service`) does the routing via WinDivert. The WPF UI (`AppLanes.App`) talks to it over a named pipe.
+**LinkSteer** — Windows 10/11 app that assigns a network adapter to each application (per-app routing, TCP+UDP). A privileged service (`LinkSteer.Service`) does the routing via WinDivert. The WPF UI (`LinkSteer.App`) talks to it over a named pipe.
 
 ## Decisions made
 - Proxy-based routing rejected (no UDP/game support).
@@ -14,11 +14,11 @@ Read AGENT_RULES.md first.
 - IPv6 of routed apps is blocked (falls back to IPv4).
 - DNS stays on the system default adapter (MVP).
 - Distribution: classic installer (Inno Setup) on GitHub Releases, no auto-update in MVP.
-- Stack (approved): C#/.NET 10 everywhere. Windows Service (LocalSystem) + WPF UI (WPF-UI, H.NotifyIcon), named-pipe JSON IPC with ACL + validation, JSON storage in `%ProgramData%\AppLanes\`, adapters matched by interface GUID (MAC/description fallback), ETW for processes/traffic, WinDivert drop for block fallback (no persistent system changes), xUnit + analyzers (warnings as errors), Inno Setup installer.
-- Branding: **AppLanes** (renamed from NetLanes to avoid conflict with `netlane.cloud`) + **Lanes** logo (`assets/branding/applanes-logo-dark.png`, `applanes-logo-light.png`, `applanes.ico`). Verified with **EA FC (`FC27.exe`)**, **Valorant (Practice Range, Riot Vanguard)**, **Brave**, and **Steam**.
+- Stack (approved): C#/.NET 10 everywhere. Windows Service (LocalSystem) + WPF UI (WPF-UI, H.NotifyIcon), named-pipe JSON IPC with ACL + validation, JSON storage in `%ProgramData%\LinkSteer\`, adapters matched by interface GUID (MAC/description fallback), ETW for processes/traffic, WinDivert drop for block fallback (no persistent system changes), xUnit + analyzers (warnings as errors), Inno Setup installer.
+- Branding: **LinkSteer** (renamed from AppLanes / NetLanes) + **Lanes** logo (`assets/branding/linksteer-logo-dark.png`, `linksteer-logo-light.png`, `linksteer.ico`). Verified with **EA FC (`FC27.exe`)**, **Valorant (Practice Range, Riot Vanguard)**, **Brave**, and **Steam**.
 
 ## Architecture
-Projects: `AppLanes.Core` (models, rule matching, fallback, no Win32), `AppLanes.Engine` (WinDivert NAT, Phase 2), `AppLanes.Service` (Windows Service, IPC server, watchers), `AppLanes.App` (WPF UI, Phase 3), `AppLanes.Tests` (xUnit).
+Projects: `LinkSteer.Core` (models, rule matching, fallback, no Win32), `LinkSteer.Engine` (WinDivert NAT, Phase 2), `LinkSteer.Service` (Windows Service, IPC server, watchers), `LinkSteer.App` (WPF UI, Phase 3), `LinkSteer.Tests` (xUnit).
 See `ARCHITECTURE.md` and `AGENT_RULES.md`.
 
 ## Done
@@ -33,6 +33,7 @@ See `ARCHITECTURE.md` and `AGENT_RULES.md`.
 - Post-MVP polish: Single-screen dashboard UI (live adapter cards with throughput + latency ms + 1-click Check Public IP + Mobile/Metered Data Cap progress bar & auto-fallback + No-Internet health check, segmented one-click lane pills per app, auto-detected Games preset filter across Steam/EA/Riot/Epic, live "Active now" 1-click app suggestions, rich tray tooltip, settings popover with Theme/EN-FR-AR/Startup/Export-Import), NAT 5-minute TTL cleanup & DHCP port exclusion in `RoutingEngine`, and Inno Setup 6.7.3 installer compiled to `dist\AppLanes-Setup-0.1.0.exe`. 30/30 tests passing.
 - GitHub repo, CI/Release & Update Checker: Initialized `welidwg/AppLanes` with branch/PR protection, CI (`ci.yml` with docs-only fast-path), tag-driven release workflow (`release.yml`), and GitHub Releases update checker (`UpdateChecker` + Settings toggle, 37/37 tests passing).
 - Full rebrand cleanup (`chore/rename-to-applanes`): Renamed solution (`AppLanes.slnx`), projects, namespaces, service (`AppLanesService`), pipe (`AppLanes.Service.Ipc`), storage paths (`%ProgramData%\AppLanes\`, `%LocalAppData%\AppLanes\`), branding assets, installer (`AppLanes.iss` with legacy `NetLanesService` upgrade cleanup), workflows, and docs. 0 warnings/errors, 37/37 tests passing.
+- Full rebrand to **LinkSteer** (`chore/rename-to-linksteer`): Renamed solution (`LinkSteer.slnx`), projects, namespaces, service (`LinkSteerService`), pipe (`LinkSteer.Service.Ipc`), storage paths (`%ProgramData%\LinkSteer\`, `%LocalAppData%\LinkSteer\`), branding assets (`linksteer.ico`, `linksteer-logo-*.png`), installer (`LinkSteer.iss` with legacy `AppLanesService`/`NetLanesService` upgrade cleanup), `UpdateChecker` (`welidwg/LinkSteer`), workflows, and docs.
 
 ## In progress
 - None (MVP + installer complete).
@@ -47,4 +48,4 @@ See `ARCHITECTURE.md` and `AGENT_RULES.md`.
 
 ## Notes for other agents
 - `spike/` is throwaway PoC code. Do not reference or ship it.
-- Build & test: `dotnet build AppLanes.slnx -c Release && dotnet test AppLanes.slnx -c Release --no-build`.
+- Build & test: `dotnet build LinkSteer.slnx -c Release && dotnet test LinkSteer.slnx -c Release --no-build`.
