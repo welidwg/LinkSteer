@@ -69,5 +69,9 @@ If [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, `publish.ps1`
 ## Anti-Cheat & Legal Notice
 LinkSteer uses **WinDivert 2.2.2** (`WinDivert64.sys`, LGPL-3.0) with no DLL injection or API hooking. Tested with Brave, Steam, EA FC (`FC27.exe`), and Valorant (Practice Range); always test online anti-cheat games at your own risk.
 
+## Contributing & Security
+- Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, formatting, and PR guidelines.
+- Found a security issue? Please report it privately per [SECURITY.md](SECURITY.md).
+
 ## License
 GPL-3.0 (compatible with WinDivert's LGPL-3.0). See [LICENSE](LICENSE).

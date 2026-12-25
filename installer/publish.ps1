@@ -1,6 +1,6 @@
 # Publishes LinkSteer.Service and LinkSteer.App for Inno Setup packaging.
 # Optional: if Inno Setup (ISCC.exe) is installed, builds the installer in dist\.
-param([string]$Version = "0.4.0")
+param([string]$Version = "0.5.0")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $dotnetCmd = Get-Command dotnet -ErrorAction SilentlyContinue
