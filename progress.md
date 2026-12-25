@@ -42,12 +42,14 @@ See `ARCHITECTURE.md` and `AGENT_RULES.md`.
 - Interactive landing page (`feat/landing-page`): Added Dark/Light Slate static site in `docs/` (`index.html`, `styles.css`, `app.js`, self-contained `docs/assets/`) with live lane-switching & Ethernet-outage DNS rescue demo, live GitHub Releases download + `.sha256` lookup, privacy ledger, FAQ, and GitHub Pages workflow (`.github/workflows/pages.yml`).
 - Pages deploy fix (`fix/pages-deploy`): Updated `.github/workflows/pages.yml` to use `actions/upload-pages-artifact@v4` and split `build`/`deploy` (`needs: build`) into separate jobs so the `github-pages` artifact is finalized and indexed before `actions/deploy-pages@v4` runs.
 - Modern animated landing page (`feat/modern-landing-page`): Upgraded `docs/index.html`, `docs/styles.css`, and `docs/app.js` with aurora grid backdrop, live SVG packet-steering visualizer synced to demo state, scenario presets (`Gamer + Downloads`, `Streamer Dual-ISP`, `ISP Outage Rescue`), live adapter sparklines, spotlight-hover bento grid with animated micro-widgets, 3-step setup timeline, comparison matrix, scroll reveals, reduced-motion support, and live GitHub Releases/star metadata.
+- WinGet manifests & public-launch cleanup (`chore/winget-and-public-launch`): Added validated `welidwg.LinkSteer` `v0.5.0` multi-manifests under `packaging/winget/`, `SECURITY.md`, `CONTRIBUTING.md`, GitHub issue forms (`.github/ISSUE_TEMPLATE/`), aligned base versions to `0.5.0`, removed stale merged branches, removed untracked `spike/`, and deleted obsolete `docs/phase0-feasibility.md`.
 
 ## In progress
 - None (MVP + installer complete).
 
 ## Next
-- Smart `Auto` (lowest-ping) lane pill & WinGet manifest (`v0.5.0`).
+- Submit `packaging/winget/manifests/w/welidwg/LinkSteer/0.5.0` to `microsoft/winget-pkgs` (`wingetcreate submit`).
+- Optional Pro roadmap: smart `Auto` (lowest-ping) lane pill, auto-trigger game profiles, foreground hotkey/CLI.
 
 ## Known issues
 - WinDivert 2.2.2 driver is signed by a third party (Chinese company). Anti-cheat/trust risk; retest EA FC every phase.

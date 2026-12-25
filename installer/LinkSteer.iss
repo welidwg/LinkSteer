@@ -2,7 +2,7 @@
 ; Build after running installer\publish.ps1
 
 #define MyAppName "LinkSteer"
-#define MyAppVersion "0.4.0"
+#define MyAppVersion "0.5.0"
 #define MyAppPublisher "LinkSteer"
 #define MyAppExeName "LinkSteer.exe"
 #define ServiceName "LinkSteerService"

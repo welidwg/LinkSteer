@@ -566,7 +566,7 @@
         const sha = assets.find((a) => typeof a.name === "string" && a.name.toLowerCase().endsWith(".exe.sha256"));
 
         if (tag) {
-          els.announceText.textContent = `LinkSteer ${tag} is live — Dark Slate UI & Auto .NET 10 Setup`;
+          els.announceText.textContent = `LinkSteer ${tag} is live — Per-Adapter DNS Steering & Dark Slate UI`;
           els.footerVersion.textContent = tag;
         }
         if (exe && exe.browser_download_url) {

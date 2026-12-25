@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report a routing, DNS, UI, or installer bug in LinkSteer.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: LinkSteer Version
+      placeholder: e.g. v0.5.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows Version
+      placeholder: e.g. Windows 11 24H2 (x64)
+    validations:
+      required: true
+  - type: input
+    id: adapters
+    attributes:
+      label: Network Adapters Involved
+      placeholder: e.g. Ethernet (router) + Mobile USB (Android RNDIS) + Wi-Fi
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Affected Application / Game
+      placeholder: e.g. Brave, Steam, VALORANT, FC27.exe
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Assign ...
+        2. Toggle ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Additional Context / Screenshots
+      description: Please remove any private IPs before sharing screenshots.
