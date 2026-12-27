@@ -48,4 +48,15 @@ public sealed class IpcValidatorTests
         Assert.True(IpcValidator.TryValidate(valid, out _));
         Assert.False(IpcValidator.TryValidate(invalid, out _));
     }
+
+    [Fact]
+    public void TryValidateAcceptsCombineLinesRuleWithEmptyAdapterAndRejectsInvalidMode()
+    {
+        var combine = new AppRule(Guid.NewGuid(), "steam.exe", new AdapterRef("", "", ""), Mode: RoutingMode.CombineLines);
+        var invalidMode = new AppRule(Guid.NewGuid(), "steam.exe", new AdapterRef("{G}", "", ""), Mode: (RoutingMode)99);
+
+        Assert.True(IpcValidator.TryValidate(new IpcRequest(IpcCommand.SetRules, Rules: [combine]), out string err));
+        Assert.Empty(err);
+        Assert.False(IpcValidator.TryValidate(new IpcRequest(IpcCommand.SetRules, Rules: [invalidMode]), out _));
+    }
 }

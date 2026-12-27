@@ -50,4 +50,9 @@
   <data name="StatusNoRules" xml:space="preserve"><value>Aucune règle active</value></data>
   <data name="StatusOffline" xml:space="preserve"><value>Service hors ligne</value></data>
   <data name="ActiveRulesFormat" xml:space="preserve"><value>{0} règles actives</value></data>
+  <data name="LaneCombine" xml:space="preserve"><value>Combiner</value></data>
+  <data name="LaneCombineTooltip" xml:space="preserve"><value>Répartir les connexions sur tous les adaptateurs actifs (Ethernet, Wi-Fi, USB)</value></data>
+  <data name="CombineActiveFormat" xml:space="preserve"><value>Combinaison de {0} lignes</value></data>
+  <data name="CombineSingleLine" xml:space="preserve"><value>1 ligne active — en attente d'une 2e ligne</value></data>
+  <data name="CombineAll" xml:space="preserve"><value>Combiner les lignes</value></data>
 </root>

@@ -50,4 +50,9 @@
   <data name="StatusNoRules" xml:space="preserve"><value>لا توجد قواعد نشطة</value></data>
   <data name="StatusOffline" xml:space="preserve"><value>الخدمة غير متصلة</value></data>
   <data name="ActiveRulesFormat" xml:space="preserve"><value>{0} قواعد نشطة</value></data>
+  <data name="LaneCombine" xml:space="preserve"><value>دمج</value></data>
+  <data name="LaneCombineTooltip" xml:space="preserve"><value>توزيع الاتصالات عبر جميع المحولات النشطة (إيثرنت، واي فاي، USB)</value></data>
+  <data name="CombineActiveFormat" xml:space="preserve"><value>دمج {0} خطوط</value></data>
+  <data name="CombineSingleLine" xml:space="preserve"><value>خط واحد نشط — بانتظار خط ثانٍ</value></data>
+  <data name="CombineAll" xml:space="preserve"><value>دمج الخطوط</value></data>
 </root>

@@ -15,6 +15,18 @@ namespace LinkSteer.Engine;
 public sealed unsafe class RoutingEngine : IDisposable
 {
     private record struct NatKey(byte Proto, ushort LocalPort, uint RemoteIp, ushort RemotePort);
+    private record struct FlowKey(byte Proto, ushort LocalPort, uint RemoteIp, ushort RemotePort);
+
+    private sealed class FlowAssignment(int interfaceIndex)
+    {
+        public int InterfaceIndex { get; } = interfaceIndex;
+        public long LastSeenTicks = Environment.TickCount64;
+    }
+
+    private readonly record struct ResolvedPidPolicy(Guid RuleId, EvaluatedRuleAction Action)
+    {
+        public static readonly ResolvedPidPolicy PassThrough = new(Guid.Empty, EvaluatedRuleAction.PassThrough);
+    }
     private sealed class NatEntry(
         uint origSrcIp,
         uint origDstIp,
@@ -64,15 +76,16 @@ public sealed unsafe class RoutingEngine : IDisposable
 
     private sealed class PolicySnapshot
     {
-        public static readonly PolicySnapshot Empty = new([], [], [], [], [], null, false);
+        public static readonly PolicySnapshot Empty = new([], [], [], [], [], [], null, false);
 
         public IReadOnlyList<(AppRule Rule, EvaluatedRuleAction Action)> EvaluatedRules { get; }
         public AppRule[] RulesOnly { get; }
         public HashSet<uint> TargetAdapterIps { get; }
         public Dictionary<int, CompiledRoute> RoutesByIfIdx { get; }
+        public Dictionary<Guid, CompiledRoute[]> CombineRoutesByRuleId { get; }
         public HashSet<uint> DeadAdapterIps { get; }
         public CompiledRoute? RescueDnsRoute { get; }
-        public ConcurrentDictionary<uint, EvaluatedRuleAction> PidActionCache { get; } = new();
+        public ConcurrentDictionary<uint, ResolvedPidPolicy> PidActionCache { get; } = new();
         public bool HasActiveRules { get; }
 
         public PolicySnapshot(
@@ -80,6 +93,7 @@ public sealed unsafe class RoutingEngine : IDisposable
             AppRule[] rulesOnly,
             HashSet<uint> targetAdapterIps,
             Dictionary<int, CompiledRoute> routesByIfIdx,
+            Dictionary<Guid, CompiledRoute[]> combineRoutesByRuleId,
             HashSet<uint> deadAdapterIps,
             CompiledRoute? rescueDnsRoute,
             bool hasActiveRules)
@@ -88,6 +102,7 @@ public sealed unsafe class RoutingEngine : IDisposable
             RulesOnly = rulesOnly;
             TargetAdapterIps = targetAdapterIps;
             RoutesByIfIdx = routesByIfIdx;
+            CombineRoutesByRuleId = combineRoutesByRuleId;
             DeadAdapterIps = deadAdapterIps;
             RescueDnsRoute = rescueDnsRoute;
             HasActiveRules = hasActiveRules;
@@ -99,8 +114,10 @@ public sealed unsafe class RoutingEngine : IDisposable
     private readonly ConcurrentDictionary<(byte Proto, ushort LocalPort), uint> _socketPorts = new();
     private readonly ConcurrentDictionary<(byte Proto, ushort LocalPort), PortOwnerCache> _ownerCache = new();
     private readonly ConcurrentDictionary<NatKey, NatEntry> _nat = new();
+    private readonly ConcurrentDictionary<FlowKey, FlowAssignment> _combineFlows = new();
     private readonly ConcurrentDictionary<string, TrafficCounter> _traffic = new(StringComparer.OrdinalIgnoreCase);
     private long _lastTrafficSampleTicks = Environment.TickCount64;
+    private long _combineCounter;
 
     private volatile PolicySnapshot _policy = PolicySnapshot.Empty;
     private volatile bool _running;
@@ -138,6 +155,7 @@ public sealed unsafe class RoutingEngine : IDisposable
         var targetIps = new HashSet<uint>();
         var adapterMeta = new Dictionary<int, (string Name, AdapterKind Kind)>();
         var routesByIfIdx = new Dictionary<int, CompiledRoute>();
+        var combineRoutesByRuleId = new Dictionary<Guid, CompiledRoute[]>();
         CompiledRoute? rescueRoute = null;
         foreach (NetworkAdapterInfo a in adapters)
         {
@@ -146,6 +164,49 @@ public sealed unsafe class RoutingEngine : IDisposable
                 adapterMeta[a.InterfaceIndex] = (a.Name, a.Kind);
             }
         }
+
+        CompiledRoute? RegisterRoute(int ifIdx, string? sourceIPv4, string? targetDnsIPv4, IReadOnlyList<string>? adapterDnsIPv4s)
+        {
+            if (!IPAddress.TryParse(sourceIPv4, out IPAddress? ip))
+            {
+                return null;
+            }
+
+            uint srcIpUint = BitConverter.ToUInt32(ip.GetAddressBytes());
+            targetIps.Add(srcIpUint);
+
+            if (!routesByIfIdx.TryGetValue(ifIdx, out CompiledRoute? route))
+            {
+                uint primaryDns = TryParseIPv4Uint(targetDnsIPv4 ?? RuleEvaluator.FallbackDnsIPv4);
+                if (primaryDns == 0)
+                {
+                    primaryDns = TryParseIPv4Uint(RuleEvaluator.FallbackDnsIPv4);
+                }
+
+                var dnsSet = new HashSet<uint>();
+                if (adapterDnsIPv4s is not null)
+                {
+                    foreach (string dnsStr in adapterDnsIPv4s)
+                    {
+                        uint dnsUint = TryParseIPv4Uint(dnsStr);
+                        if (dnsUint != 0)
+                        {
+                            dnsSet.Add(dnsUint);
+                        }
+                    }
+                }
+
+                (string name, AdapterKind kind) = adapterMeta.TryGetValue(ifIdx, out var meta)
+                    ? meta
+                    : ($"if#{ifIdx}", AdapterKind.Other);
+                route = new CompiledRoute(ifIdx, srcIpUint, primaryDns, dnsSet, name, kind);
+                routesByIfIdx[ifIdx] = route;
+            }
+
+            rescueRoute ??= route;
+            return route;
+        }
+
         bool anyActive = false;
 
         if (globalEnabled)
@@ -160,41 +221,26 @@ public sealed unsafe class RoutingEngine : IDisposable
 
                 anyActive = true;
                 evaluated.Add((rule, action));
-                if (action.Kind == RuleActionKind.RouteToAdapter &&
-                    IPAddress.TryParse(action.SourceIPv4, out IPAddress? ip))
+                if (action.Kind == RuleActionKind.RouteToAdapter)
                 {
-                    uint srcIpUint = BitConverter.ToUInt32(ip.GetAddressBytes());
-                    targetIps.Add(srcIpUint);
-
-                    if (!routesByIfIdx.TryGetValue(action.InterfaceIndex, out CompiledRoute? route))
+                    _ = RegisterRoute(action.InterfaceIndex, action.SourceIPv4, action.TargetDnsIPv4, action.AdapterDnsIPv4s);
+                }
+                else if (action.Kind == RuleActionKind.CombineAdapters && action.CombineTargets is { Count: > 0 })
+                {
+                    var compiledList = new List<CompiledRoute>(action.CombineTargets.Count);
+                    foreach (EvaluatedTarget target in action.CombineTargets)
                     {
-                        uint primaryDns = TryParseIPv4Uint(action.TargetDnsIPv4 ?? RuleEvaluator.FallbackDnsIPv4);
-                        if (primaryDns == 0)
+                        CompiledRoute? compiled = RegisterRoute(target.InterfaceIndex, target.SourceIPv4, target.TargetDnsIPv4, target.AdapterDnsIPv4s);
+                        if (compiled is not null)
                         {
-                            primaryDns = TryParseIPv4Uint(RuleEvaluator.FallbackDnsIPv4);
+                            compiledList.Add(compiled);
                         }
-
-                        var dnsSet = new HashSet<uint>();
-                        if (action.AdapterDnsIPv4s is not null)
-                        {
-                            foreach (string dnsStr in action.AdapterDnsIPv4s)
-                            {
-                                uint dnsUint = TryParseIPv4Uint(dnsStr);
-                                if (dnsUint != 0)
-                                {
-                                    dnsSet.Add(dnsUint);
-                                }
-                            }
-                        }
-
-                        (string name, AdapterKind kind) = adapterMeta.TryGetValue(action.InterfaceIndex, out var meta)
-                            ? meta
-                            : ($"if#{action.InterfaceIndex}", AdapterKind.Other);
-                        route = new CompiledRoute(action.InterfaceIndex, srcIpUint, primaryDns, dnsSet, name, kind);
-                        routesByIfIdx[action.InterfaceIndex] = route;
                     }
 
-                    rescueRoute ??= route;
+                    if (compiledList.Count > 0)
+                    {
+                        combineRoutesByRuleId[rule.Id] = compiledList.ToArray();
+                    }
                 }
             }
         }
@@ -218,7 +264,7 @@ public sealed unsafe class RoutingEngine : IDisposable
             rulesOnly[i] = evaluated[i].Rule;
         }
 
-        _policy = new PolicySnapshot(evaluated, rulesOnly, targetIps, routesByIfIdx, deadIps, rescueRoute, anyActive);
+        _policy = new PolicySnapshot(evaluated, rulesOnly, targetIps, routesByIfIdx, combineRoutesByRuleId, deadIps, rescueRoute, anyActive);
 
         string nextInboundFilter = BuildInboundFilter(targetIps);
 
@@ -404,6 +450,13 @@ public sealed unsafe class RoutingEngine : IDisposable
                 _nat.TryRemove(kv.Key, out _);
             }
         }
+        foreach (KeyValuePair<FlowKey, FlowAssignment> kv in _combineFlows)
+        {
+            if (Volatile.Read(ref kv.Value.LastSeenTicks) < cutoff)
+            {
+                _combineFlows.TryRemove(kv.Key, out _);
+            }
+        }
     }
 
     private void StopLocked()
@@ -429,6 +482,7 @@ public sealed unsafe class RoutingEngine : IDisposable
         _socketPorts.Clear();
         _ownerCache.Clear();
         _nat.Clear();
+        _combineFlows.Clear();
         _traffic.Clear();
         _processes.Clear();
     }
@@ -498,33 +552,33 @@ public sealed unsafe class RoutingEngine : IDisposable
         return pid;
     }
 
-    private EvaluatedRuleAction ResolveActionForPid(uint pid)
+    private ResolvedPidPolicy ResolveActionForPid(uint pid)
     {
         PolicySnapshot policy = _policy;
         if (!policy.HasActiveRules || pid == 0)
         {
-            return EvaluatedRuleAction.PassThrough;
+            return ResolvedPidPolicy.PassThrough;
         }
 
-        if (policy.PidActionCache.TryGetValue(pid, out EvaluatedRuleAction? cached))
+        if (policy.PidActionCache.TryGetValue(pid, out ResolvedPidPolicy cached))
         {
             return cached;
         }
 
         if (!_processes.TryGetProcess(pid, out var procInfo))
         {
-            return EvaluatedRuleAction.PassThrough;
+            return ResolvedPidPolicy.PassThrough;
         }
 
         AppRule? matched = RuleEvaluator.MatchProcess(procInfo.ExePath, pid, _processes.Snapshot, policy.RulesOnly);
-        EvaluatedRuleAction resolved = EvaluatedRuleAction.PassThrough;
+        ResolvedPidPolicy resolved = ResolvedPidPolicy.PassThrough;
         if (matched is not null)
         {
             foreach (var (rule, action) in policy.EvaluatedRules)
             {
                 if (rule.Id == matched.Id)
                 {
-                    resolved = action;
+                    resolved = new ResolvedPidPolicy(rule.Id, action);
                     break;
                 }
             }
@@ -532,6 +586,32 @@ public sealed unsafe class RoutingEngine : IDisposable
 
         policy.PidActionCache[pid] = resolved;
         return resolved;
+    }
+
+    private CompiledRoute? SelectCombineRoute(byte proto, ushort sport, uint origDst, ushort dport, CompiledRoute[] routes)
+    {
+        if (routes.Length == 0)
+        {
+            return null;
+        }
+
+        long now = Environment.TickCount64;
+        var flowKey = new FlowKey(proto, sport, origDst, dport);
+        if (_combineFlows.TryGetValue(flowKey, out FlowAssignment? existing))
+        {
+            foreach (CompiledRoute r in routes)
+            {
+                if (r.InterfaceIndex == existing.InterfaceIndex)
+                {
+                    Volatile.Write(ref existing.LastSeenTicks, now);
+                    return r;
+                }
+            }
+        }
+
+        CompiledRoute chosen = routes[(int)((ulong)Interlocked.Increment(ref _combineCounter) % (uint)routes.Length)];
+        _combineFlows[flowKey] = new FlowAssignment(chosen.InterfaceIndex);
+        return chosen;
     }
 
     private void OutboundLoop()
@@ -564,7 +644,8 @@ public sealed unsafe class RoutingEngine : IDisposable
                 ushort sport = (ushort)((p[ihl] << 8) | p[ihl + 1]);
                 ushort dport = (ushort)((p[ihl + 2] << 8) | p[ihl + 3]);
                 uint pid = ResolvePortPid(proto, sport, isV6);
-                EvaluatedRuleAction action = ResolveActionForPid(pid);
+                ResolvedPidPolicy resolved = ResolveActionForPid(pid);
+                EvaluatedRuleAction action = resolved.Action;
 
                 if (action.Kind == RuleActionKind.PassThrough)
                 {
@@ -612,7 +693,27 @@ public sealed unsafe class RoutingEngine : IDisposable
                 }
 
                 PolicySnapshot policy = _policy;
-                if (!policy.RoutesByIfIdx.TryGetValue(action.InterfaceIndex, out CompiledRoute? route))
+                CompiledRoute? route;
+                if (action.Kind == RuleActionKind.CombineAdapters)
+                {
+                    if (!policy.CombineRoutesByRuleId.TryGetValue(resolved.RuleId, out CompiledRoute[]? combineRoutes) ||
+                        combineRoutes.Length == 0)
+                    {
+                        WinDivertNative.WinDivertSend(_hOut, p, len, out _, &addr);
+                        Interlocked.Increment(ref _passed);
+                        continue;
+                    }
+
+                    uint origDst = *(uint*)(p + 16);
+                    route = SelectCombineRoute(proto, sport, origDst, dport, combineRoutes);
+                    if (route is null)
+                    {
+                        WinDivertNative.WinDivertSend(_hOut, p, len, out _, &addr);
+                        Interlocked.Increment(ref _passed);
+                        continue;
+                    }
+                }
+                else if (!policy.RoutesByIfIdx.TryGetValue(action.InterfaceIndex, out route))
                 {
                     WinDivertNative.WinDivertSend(_hOut, p, len, out _, &addr);
                     Interlocked.Increment(ref _passed);
@@ -727,8 +828,8 @@ public sealed unsafe class RoutingEngine : IDisposable
                 else
                 {
                     uint pid = ResolvePortPid(proto, dport, isV6: false);
-                    EvaluatedRuleAction action = ResolveActionForPid(pid);
-                    if (action.Kind == RuleActionKind.RouteToAdapter &&
+                    EvaluatedRuleAction action = ResolveActionForPid(pid).Action;
+                    if (action.Kind is RuleActionKind.RouteToAdapter or RuleActionKind.CombineAdapters &&
                         _processes.TryGetProcess(pid, out var pInfo))
                     {
                         (string adapterName, AdapterKind adapterKind) = _policy.RoutesByIfIdx.TryGetValue(action.InterfaceIndex, out CompiledRoute? route)

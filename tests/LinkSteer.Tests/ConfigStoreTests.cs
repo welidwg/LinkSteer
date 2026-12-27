@@ -147,4 +147,42 @@ public sealed class ConfigStoreTests : IDisposable
 
         Assert.Equal(expected, loaded);
     }
+
+    [Fact]
+    public void ConfigStoreRoundTripsCombineModeAndDefaultsLegacyJsonToSingleAdapter()
+    {
+        string path = Path.Combine(_tempDir, "config.json");
+        var store = new ConfigStore(path);
+        var combineRule = new AppRule(
+            Guid.NewGuid(),
+            @"C:\Program Files (x86)\Steam\steam.exe",
+            new AdapterRef("", "", ""),
+            IncludeChildProcesses: true,
+            FallbackBehavior.UseDefaultRoute,
+            Enabled: true,
+            Mode: RoutingMode.CombineLines);
+
+        store.Save(new LinkSteerConfig(true, [combineRule]));
+        AppRule roundTripped = Assert.Single(store.Load().Rules);
+        Assert.Equal(RoutingMode.CombineLines, roundTripped.Mode);
+
+        string legacyJson = """
+            {
+              "globalEnabled": true,
+              "rules": [
+                {
+                  "id": "11111111-1111-1111-1111-111111111111",
+                  "exePath": "brave.exe",
+                  "targetAdapter": { "interfaceGuid": "{G-ETH}", "macAddress": "", "description": "Ethernet" },
+                  "includeChildProcesses": false,
+                  "fallback": 0,
+                  "enabled": true
+                }
+              ]
+            }
+            """;
+        File.WriteAllText(path, legacyJson);
+        AppRule legacyRule = Assert.Single(store.Load().Rules);
+        Assert.Equal(RoutingMode.SingleAdapter, legacyRule.Mode);
+    }
 }
