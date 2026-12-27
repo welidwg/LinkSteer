@@ -56,6 +56,33 @@ public static class RuleEvaluator
         IReadOnlyList<string> usable = GetUsableDnsIPv4s(adapter);
         return usable.Count > 0 ? usable[0] : FallbackDnsIPv4;
     }
+    /// <summary>Returns distinct routable physical WAN adapters eligible for multi-line combining.</summary>
+    public static IReadOnlyList<NetworkAdapterInfo> GetCombinableAdapters(IReadOnlyList<NetworkAdapterInfo> adapters)
+    {
+        ArgumentNullException.ThrowIfNull(adapters);
+
+        var seenIfIdx = new HashSet<int>();
+        var seenIps = new HashSet<string>(StringComparer.Ordinal);
+        var result = new List<NetworkAdapterInfo>();
+
+        foreach (NetworkAdapterInfo adapter in adapters.OrderBy(a => a.InterfaceIndex))
+        {
+            if (!adapter.IsRoutable ||
+                adapter.Kind is not (AdapterKind.Ethernet or AdapterKind.Wifi or AdapterKind.MobileUsb))
+            {
+                continue;
+            }
+
+            string primaryIp = adapter.IPv4Addresses[0];
+            if (seenIfIdx.Add(adapter.InterfaceIndex) && seenIps.Add(primaryIp))
+            {
+                result.Add(adapter);
+            }
+        }
+
+        return result;
+    }
+
     /// <summary>Evaluates a single rule against the current adapter snapshot.</summary>
     public static EvaluatedRuleAction Evaluate(
         AppRule? rule,
@@ -67,6 +94,50 @@ public static class RuleEvaluator
         if (!globalEnabled || rule is null || !rule.Enabled)
         {
             return EvaluatedRuleAction.PassThrough;
+        }
+
+        if (rule.Mode == RoutingMode.CombineLines)
+        {
+            IReadOnlyList<NetworkAdapterInfo> combinable = GetCombinableAdapters(adapters);
+            if (combinable.Count == 0)
+            {
+                return rule.Fallback == FallbackBehavior.BlockApp
+                    ? EvaluatedRuleAction.Block
+                    : EvaluatedRuleAction.PassThrough;
+            }
+
+            if (combinable.Count == 1)
+            {
+                NetworkAdapterInfo only = combinable[0];
+                IReadOnlyList<string> usableDns = GetUsableDnsIPv4s(only);
+                string primaryDns = usableDns.Count > 0 ? usableDns[0] : FallbackDnsIPv4;
+                return new EvaluatedRuleAction(
+                    RuleActionKind.RouteToAdapter,
+                    only.InterfaceIndex,
+                    only.IPv4Addresses[0],
+                    primaryDns,
+                    usableDns);
+            }
+
+            var targets = new List<EvaluatedTarget>(combinable.Count);
+            foreach (NetworkAdapterInfo adapter in combinable)
+            {
+                IReadOnlyList<string> usableDns = GetUsableDnsIPv4s(adapter);
+                string primaryDns = usableDns.Count > 0 ? usableDns[0] : FallbackDnsIPv4;
+                targets.Add(new EvaluatedTarget(
+                    adapter.InterfaceIndex,
+                    adapter.IPv4Addresses[0],
+                    primaryDns,
+                    usableDns));
+            }
+
+            return new EvaluatedRuleAction(
+                RuleActionKind.CombineAdapters,
+                targets[0].InterfaceIndex,
+                targets[0].SourceIPv4,
+                targets[0].TargetDnsIPv4,
+                targets[0].AdapterDnsIPv4s,
+                targets);
         }
 
         NetworkAdapterInfo? resolved = AdapterMatcher.Resolve(rule.TargetAdapter, adapters);

@@ -41,6 +41,7 @@ public partial class MainWindow : FluentWindow
     private bool _suppressToggleEvents;
     private bool _rulesLoadedFromService;
     private bool _isExiting;
+    private int _lastCombinableCount = -1;
 
     public MainWindow()
     {
@@ -250,6 +251,13 @@ public partial class MainWindow : FluentWindow
             r.UpdateTraffic(traffic);
         }
 
+        int currentCombinableCount = GetEffectiveCombinableCount();
+        if (currentCombinableCount != _lastCombinableCount &&
+            _rules.Any(r => r.Enabled && r.Mode == RoutingMode.CombineLines))
+        {
+            RebuildRuleViewModels();
+        }
+
         var ruledExes = _rules.Select(r => r.ExePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var active = _appTraffic.Values
             .Where(t => !ruledExes.Contains(t.ExePath) && (t.UploadBytesPerSec + t.DownloadBytesPerSec) > 0)
@@ -302,6 +310,23 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    private int GetEffectiveCombinableCount()
+    {
+        List<NetworkAdapterInfo> effective = _liveAdapters
+            .Select(a =>
+            {
+                if (_adapterTelemetry.TryGetValue(a.InterfaceGuid, out AdapterTelemetryDto? tel) &&
+                    (tel.CapExceeded || !tel.HasInternet) &&
+                    a.Status == AdapterStatus.Up)
+                {
+                    return a with { Status = AdapterStatus.Other };
+                }
+                return a;
+            })
+            .ToList();
+        return RuleEvaluator.GetCombinableAdapters(effective).Count;
+    }
+
     private void RebuildRuleViewModels()
     {
         _suppressToggleEvents = true;
@@ -314,12 +339,15 @@ public partial class MainWindow : FluentWindow
                 .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
+            int combinableCount = GetEffectiveCombinableCount();
+            _lastCombinableCount = combinableCount;
+
             _ruleItems.Clear();
             foreach (AppRule r in _rules)
             {
                 NetworkAdapterInfo? matched = AdapterMatcher.Resolve(r.TargetAdapter, _liveAdapters);
                 _appTraffic.TryGetValue(r.ExePath, out AppTrafficDto? traffic);
-                _ruleItems.Add(new RuleViewModel(r, matched, selectableAdapters, traffic));
+                _ruleItems.Add(new RuleViewModel(r, matched, selectableAdapters, traffic, combinableCount));
             }
             EmptyRulesHint.Visibility = _ruleItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -503,13 +531,17 @@ public partial class MainWindow : FluentWindow
             return;
         }
 
-        if (opt.Adapter is null)
+        if (opt.IsCombine)
+        {
+            _rules[idx] = _rules[idx] with { Enabled = true, Mode = RoutingMode.CombineLines };
+        }
+        else if (opt.Adapter is null)
         {
             _rules[idx] = _rules[idx] with { Enabled = false };
         }
         else
         {
-            _rules[idx] = _rules[idx] with { Enabled = true, TargetAdapter = opt.Adapter.ToRef() };
+            _rules[idx] = _rules[idx] with { Enabled = true, Mode = RoutingMode.SingleAdapter, TargetAdapter = opt.Adapter.ToRef() };
         }
 
         RebuildRuleViewModels();
@@ -941,16 +973,27 @@ public partial class MainWindow : FluentWindow
     {
         public Guid RuleId { get; }
         public NetworkAdapterInfo? Adapter { get; }
+        public bool IsCombine { get; }
+        public string? Tooltip { get; }
         public string Label { get; }
         public bool IsSelected { get; }
         public SolidColorBrush PillBackground { get; }
         public SolidColorBrush PillForeground { get; }
         public FontWeight PillFontWeight { get; }
 
-        public LaneOptionViewModel(Guid ruleId, NetworkAdapterInfo? adapter, string label, bool selected, SolidColorBrush? activeBrush)
+        public LaneOptionViewModel(
+            Guid ruleId,
+            NetworkAdapterInfo? adapter,
+            string label,
+            bool selected,
+            SolidColorBrush? activeBrush,
+            bool isCombine = false,
+            string? tooltip = null)
         {
             RuleId = ruleId;
             Adapter = adapter;
+            IsCombine = isCombine;
+            Tooltip = tooltip;
             Label = label;
             IsSelected = selected;
             SolidColorBrush accent = activeBrush ?? new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
@@ -1017,7 +1060,8 @@ public partial class MainWindow : FluentWindow
             AppRule rule,
             NetworkAdapterInfo? matched,
             IReadOnlyList<NetworkAdapterInfo> adapters,
-            AppTrafficDto? traffic)
+            AppTrafficDto? traffic,
+            int combinableCount)
         {
             Id = rule.Id;
             AppName = Path.GetFileNameWithoutExtension(rule.ExePath);
@@ -1027,20 +1071,47 @@ public partial class MainWindow : FluentWindow
             IncludeChildProcesses = rule.IncludeChildProcesses;
             BlockOnDown = rule.Fallback == FallbackBehavior.BlockApp;
 
-            bool down = rule.Enabled && (matched is null || !matched.IsRoutable);
-            DownStatusVisibility = down ? Visibility.Visible : Visibility.Collapsed;
-            DownStatusLabel = rule.Fallback == FallbackBehavior.BlockApp ? Strings.DownBlocked : Strings.DownUsingDefault;
-            DownStatusBrush = rule.Fallback == FallbackBehavior.BlockApp
-                ? new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44))
-                : new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+            bool dark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+            bool isCombine = rule.Enabled && rule.Mode == RoutingMode.CombineLines;
+            if (isCombine)
+            {
+                DownStatusVisibility = Visibility.Visible;
+                if (combinableCount >= 2)
+                {
+                    DownStatusLabel = Strings.CombineActiveFormat.Replace("{0}", combinableCount.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+                    DownStatusBrush = new SolidColorBrush(dark ? Color.FromRgb(0x38, 0xBD, 0xF8) : Color.FromRgb(0x02, 0x84, 0xC7));
+                }
+                else if (combinableCount == 1)
+                {
+                    DownStatusLabel = Strings.CombineSingleLine;
+                    DownStatusBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+                }
+                else
+                {
+                    DownStatusLabel = rule.Fallback == FallbackBehavior.BlockApp ? Strings.DownBlocked : Strings.DownUsingDefault;
+                    DownStatusBrush = rule.Fallback == FallbackBehavior.BlockApp
+                        ? new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44))
+                        : new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+                }
+            }
+            else
+            {
+                bool down = rule.Enabled && (matched is null || !matched.IsRoutable);
+                DownStatusVisibility = down ? Visibility.Visible : Visibility.Collapsed;
+                DownStatusLabel = rule.Fallback == FallbackBehavior.BlockApp ? Strings.DownBlocked : Strings.DownUsingDefault;
+                DownStatusBrush = rule.Fallback == FallbackBehavior.BlockApp
+                    ? new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44))
+                    : new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+            }
 
             var lanes = new List<LaneOptionViewModel>
             {
-                new(rule.Id, null, Strings.LaneDefault, !rule.Enabled, new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB)))
+                new(rule.Id, null, Strings.LaneDefault, !rule.Enabled, new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB))),
+                new(rule.Id, null, Strings.LaneCombine, isCombine, new SolidColorBrush(Color.FromRgb(0x0E, 0xA5, 0xE9)), isCombine: true, tooltip: Strings.LaneCombineTooltip)
             };
             foreach (NetworkAdapterInfo a in adapters)
             {
-                bool isSel = rule.Enabled && matched is not null &&
+                bool isSel = rule.Enabled && rule.Mode == RoutingMode.SingleAdapter && matched is not null &&
                              string.Equals(a.InterfaceGuid, matched.InterfaceGuid, StringComparison.OrdinalIgnoreCase);
                 lanes.Add(new LaneOptionViewModel(rule.Id, a, a.Name, isSel, AdapterKindBrush(a.Kind)));
             }

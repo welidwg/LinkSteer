@@ -626,6 +626,7 @@
                                                             <DataTemplate>
                                                                 <Button Style="{StaticResource LsLanePillButtonStyle}"
                                                                         Content="{Binding Label}"
+                                                                        ToolTip="{Binding Tooltip}"
                                                                         Background="{Binding PillBackground}"
                                                                         Foreground="{Binding PillForeground}"
                                                                         FontWeight="{Binding PillFontWeight}"

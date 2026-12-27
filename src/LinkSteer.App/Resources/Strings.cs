@@ -58,4 +58,8 @@ public static class Strings
     public static string StatusNoRules => Get(nameof(StatusNoRules));
     public static string StatusOffline => Get(nameof(StatusOffline));
     public static string ActiveRulesFormat => Get(nameof(ActiveRulesFormat));
+    public static string LaneCombine => Get(nameof(LaneCombine));
+    public static string LaneCombineTooltip => Get(nameof(LaneCombineTooltip));
+    public static string CombineActiveFormat => Get(nameof(CombineActiveFormat));
+    public static string CombineSingleLine => Get(nameof(CombineSingleLine));
 }

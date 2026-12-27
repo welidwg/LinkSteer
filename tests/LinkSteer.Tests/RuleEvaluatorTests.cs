@@ -121,4 +121,90 @@ public sealed class RuleEvaluatorTests
         NetworkAdapterInfo noDns = MakeAdapter("{G-WIFI}") with { IPv4DnsServers = [] };
         Assert.Equal(RuleEvaluator.FallbackDnsIPv4, RuleEvaluator.SelectAdapterDnsIPv4(noDns));
     }
+
+    private static NetworkAdapterInfo MakeTypedAdapter(
+        string guid,
+        AdapterKind kind,
+        int ifIdx,
+        string ip,
+        string gw = "10.0.0.1",
+        bool up = true,
+        IReadOnlyList<string>? dns = null) =>
+        new(
+            InterfaceGuid: guid,
+            MacAddress: "00-11-22-33-44-55",
+            Name: $"{kind} {ifIdx}",
+            Description: $"{kind} adapter",
+            Kind: kind,
+            Status: up ? AdapterStatus.Up : AdapterStatus.Down,
+            InterfaceIndex: ifIdx,
+            IPv4Addresses: string.IsNullOrEmpty(ip) ? [] : [ip],
+            IPv6Addresses: [],
+            IPv4Gateways: string.IsNullOrEmpty(gw) ? [] : [gw],
+            LinkSpeedBps: 1_000_000_000,
+            IPv4DnsServers: dns);
+
+    [Fact]
+    public void EvaluateCombinesMultipleRoutablePhysicalAdapters()
+    {
+        var eth = MakeTypedAdapter("{G-ETH}", AdapterKind.Ethernet, 12, "192.168.1.10", "192.168.1.1", dns: ["192.168.1.1"]);
+        var usb = MakeTypedAdapter("{G-USB}", AdapterKind.MobileUsb, 6, "172.20.10.2", "172.20.10.1", dns: ["172.20.10.1"]);
+        var wifi = MakeTypedAdapter("{G-WIFI}", AdapterKind.Wifi, 18, "192.168.2.20", "192.168.2.1");
+        var rule = new AppRule(Guid.NewGuid(), "steam.exe", new AdapterRef("", "", ""), Mode: RoutingMode.CombineLines);
+
+        EvaluatedRuleAction action = RuleEvaluator.Evaluate(rule, [eth, usb, wifi], globalEnabled: true);
+
+        Assert.Equal(RuleActionKind.CombineAdapters, action.Kind);
+        Assert.NotNull(action.CombineTargets);
+        Assert.Equal(3, action.CombineTargets.Count);
+        Assert.Equal([6, 12, 18], action.CombineTargets.Select(t => t.InterfaceIndex).ToArray());
+        Assert.Equal("172.20.10.1", action.CombineTargets[0].TargetDnsIPv4);
+        Assert.Equal("192.168.1.1", action.CombineTargets[1].TargetDnsIPv4);
+        Assert.Equal(RuleEvaluator.FallbackDnsIPv4, action.CombineTargets[2].TargetDnsIPv4);
+    }
+
+    [Fact]
+    public void EvaluateCombineExcludesVpnVirtualLoopbackAndDownAdapters()
+    {
+        var eth = MakeTypedAdapter("{G-ETH}", AdapterKind.Ethernet, 5, "192.168.1.10", "192.168.1.1");
+        var usb = MakeTypedAdapter("{G-USB}", AdapterKind.MobileUsb, 6, "172.20.10.2", "172.20.10.1");
+        var vpn = MakeTypedAdapter("{G-VPN}", AdapterKind.Vpn, 7, "10.8.0.2", "10.8.0.1");
+        var virt = MakeTypedAdapter("{G-VIRT}", AdapterKind.Virtual, 8, "172.18.0.1", "172.18.0.254");
+        var loop = MakeTypedAdapter("{G-LOOP}", AdapterKind.Loopback, 1, "127.0.0.1", "127.0.0.1");
+        var down = MakeTypedAdapter("{G-WIFI}", AdapterKind.Wifi, 9, "192.168.2.5", "192.168.2.1", up: false);
+        var rule = new AppRule(Guid.NewGuid(), "steam.exe", new AdapterRef("", "", ""), Mode: RoutingMode.CombineLines);
+
+        EvaluatedRuleAction action = RuleEvaluator.Evaluate(rule, [eth, usb, vpn, virt, loop, down], globalEnabled: true);
+
+        Assert.Equal(RuleActionKind.CombineAdapters, action.Kind);
+        Assert.NotNull(action.CombineTargets);
+        Assert.Equal([5, 6], action.CombineTargets.Select(t => t.InterfaceIndex).ToArray());
+    }
+
+    [Fact]
+    public void EvaluateCombineFallsBackToSingleAdapterWhenOnlyOneUp()
+    {
+        var eth = MakeTypedAdapter("{G-ETH}", AdapterKind.Ethernet, 5, "192.168.1.10", "192.168.1.1", dns: ["8.8.8.8"]);
+        var down = MakeTypedAdapter("{G-USB}", AdapterKind.MobileUsb, 6, "172.20.10.2", "172.20.10.1", up: false);
+        var rule = new AppRule(Guid.NewGuid(), "steam.exe", new AdapterRef("", "", ""), Mode: RoutingMode.CombineLines);
+
+        EvaluatedRuleAction action = RuleEvaluator.Evaluate(rule, [eth, down], globalEnabled: true);
+
+        Assert.Equal(RuleActionKind.RouteToAdapter, action.Kind);
+        Assert.Equal(5, action.InterfaceIndex);
+        Assert.Equal("192.168.1.10", action.SourceIPv4);
+        Assert.Equal("8.8.8.8", action.TargetDnsIPv4);
+    }
+
+    [Fact]
+    public void EvaluateCombineRespectsFallbackWhenNoPhysicalAdaptersUp()
+    {
+        var down = MakeTypedAdapter("{G-ETH}", AdapterKind.Ethernet, 5, "192.168.1.10", "192.168.1.1", up: false);
+        var vpn = MakeTypedAdapter("{G-VPN}", AdapterKind.Vpn, 7, "10.8.0.2", "10.8.0.1");
+        var defaultRule = new AppRule(Guid.NewGuid(), "steam.exe", new AdapterRef("", "", ""), Fallback: FallbackBehavior.UseDefaultRoute, Mode: RoutingMode.CombineLines);
+        var blockRule = defaultRule with { Fallback = FallbackBehavior.BlockApp };
+
+        Assert.Equal(RuleActionKind.PassThrough, RuleEvaluator.Evaluate(defaultRule, [down, vpn], globalEnabled: true).Kind);
+        Assert.Equal(RuleActionKind.Block, RuleEvaluator.Evaluate(blockRule, [down, vpn], globalEnabled: true).Kind);
+    }
 }

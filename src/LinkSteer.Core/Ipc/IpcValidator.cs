@@ -102,8 +102,15 @@ public static class IpcValidator
             return false;
         }
 
+        if (!Enum.IsDefined(rule.Mode))
+        {
+            error = "Rule RoutingMode is invalid.";
+            return false;
+        }
+
         if (rule.TargetAdapter is null ||
-            (string.IsNullOrWhiteSpace(rule.TargetAdapter.InterfaceGuid) &&
+            (rule.Mode != RoutingMode.CombineLines &&
+             string.IsNullOrWhiteSpace(rule.TargetAdapter.InterfaceGuid) &&
              string.IsNullOrWhiteSpace(rule.TargetAdapter.MacAddress) &&
              string.IsNullOrWhiteSpace(rule.TargetAdapter.Description)))
         {
