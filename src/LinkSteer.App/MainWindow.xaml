@@ -185,6 +185,8 @@
                         <Border x:Name="PillBorder"
                                 CornerRadius="5"
                                 Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -499,7 +501,24 @@
                     <TextBlock x:Name="AppsHeaderText" DockPanel.Dock="Left" Text="Apps" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource LsTextPrimaryBrush}" VerticalAlignment="Center" />
 
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border CornerRadius="6" Padding="10,4" Margin="0,0,12,0"
+                                Background="{DynamicResource LsTrackBgBrush}"
+                                BorderBrush="#400EA5E9" BorderThickness="1"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,7,0">
+                                    <Ellipse Width="6" Height="6" Fill="#38BDF8" Margin="0,0,2,0" />
+                                    <Ellipse Width="6" Height="6" Fill="#F59E0B" />
+                                </StackPanel>
+                                <CheckBox x:Name="CombineAllToggle" Content="Combine lines"
+                                          Style="{StaticResource LsRoutingSwitchStyle}"
+                                          FontSize="12"
+                                          ToolTip="Toggle Combine Lines for all apps"
+                                          Checked="OnCombineAllToggleChanged"
+                                          Unchecked="OnCombineAllToggleChanged" />
+                            </StackPanel>
+                        </Border>
                         <Button x:Name="AddAppButton" Content="+ Add app" Style="{StaticResource LsPrimaryButtonStyle}"
                                 Height="30" Padding="14,0" Click="OnAddAppButtonClick" />
 
@@ -625,16 +644,25 @@
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
                                                                 <Button Style="{StaticResource LsLanePillButtonStyle}"
-                                                                        Content="{Binding Label}"
                                                                         ToolTip="{Binding Tooltip}"
                                                                         Background="{Binding PillBackground}"
+                                                                        BorderBrush="{Binding PillBorderBrush}"
+                                                                        BorderThickness="{Binding PillBorderThickness}"
                                                                         Foreground="{Binding PillForeground}"
                                                                         FontWeight="{Binding PillFontWeight}"
                                                                         FontSize="12"
                                                                         MinWidth="68"
                                                                         Padding="12,5"
                                                                         Margin="1,0"
-                                                                        Click="OnLanePillClick" />
+                                                                        Click="OnLanePillClick">
+                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="{Binding CombineIconVisibility}">
+                                                                            <Ellipse Width="6" Height="6" Fill="{Binding CombineDot1Brush}" Margin="0,0,2,0" />
+                                                                            <Ellipse Width="6" Height="6" Fill="{Binding CombineDot2Brush}" />
+                                                                        </StackPanel>
+                                                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                                                    </StackPanel>
+                                                                </Button>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>

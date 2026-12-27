@@ -54,4 +54,5 @@
   <data name="LaneCombineTooltip" xml:space="preserve"><value>Spread connections across all active Ethernet, Wi-Fi, and USB adapters</value></data>
   <data name="CombineActiveFormat" xml:space="preserve"><value>Combining {0} lines</value></data>
   <data name="CombineSingleLine" xml:space="preserve"><value>1 line active — waiting for 2nd adapter</value></data>
+  <data name="CombineAll" xml:space="preserve"><value>Combine lines</value></data>
 </root>

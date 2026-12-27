@@ -349,6 +349,8 @@ public partial class MainWindow : FluentWindow
                 _appTraffic.TryGetValue(r.ExePath, out AppTrafficDto? traffic);
                 _ruleItems.Add(new RuleViewModel(r, matched, selectableAdapters, traffic, combinableCount));
             }
+            CombineAllToggle.IsEnabled = _rules.Count > 0;
+            CombineAllToggle.IsChecked = _rules.Count > 0 && _rules.All(r => r.Enabled && r.Mode == RoutingMode.CombineLines);
             EmptyRulesHint.Visibility = _ruleItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         finally
@@ -513,6 +515,35 @@ public partial class MainWindow : FluentWindow
             IncludeChildProcesses: true,
             FallbackBehavior.UseDefaultRoute,
             Enabled: true));
+
+        RebuildRuleViewModels();
+        await PushRulesAsync();
+    }
+
+    private async void OnCombineAllToggleChanged(object sender, RoutedEventArgs e)
+    {
+        if (_suppressToggleEvents || _rules.Count == 0)
+        {
+            return;
+        }
+
+        if (CombineAllToggle.IsChecked == true)
+        {
+            for (int i = 0; i < _rules.Count; i++)
+            {
+                _rules[i] = _rules[i] with { Enabled = true, Mode = RoutingMode.CombineLines };
+            }
+        }
+        else
+        {
+            for (int i = 0; i < _rules.Count; i++)
+            {
+                if (_rules[i].Mode == RoutingMode.CombineLines)
+                {
+                    _rules[i] = _rules[i] with { Mode = RoutingMode.SingleAdapter };
+                }
+            }
+        }
 
         RebuildRuleViewModels();
         await PushRulesAsync();
@@ -805,6 +836,8 @@ public partial class MainWindow : FluentWindow
         ShowAllAdaptersCheck.Content = Strings.ShowAllAdapters;
         AppSearchBox.PlaceholderText = Strings.SearchApps;
         AppsHeaderText.Text = Strings.AppsHeader;
+        CombineAllToggle.Content = Strings.CombineAll;
+        CombineAllToggle.ToolTip = Strings.LaneCombineTooltip;
         AddAppButton.Content = Strings.AddApp;
         EmptyRulesHint.Text = Strings.EmptyRules;
         ActiveNowHeaderText.Text = Strings.ActiveNow;
@@ -974,12 +1007,17 @@ public partial class MainWindow : FluentWindow
         public Guid RuleId { get; }
         public NetworkAdapterInfo? Adapter { get; }
         public bool IsCombine { get; }
+        public Visibility CombineIconVisibility => IsCombine ? Visibility.Visible : Visibility.Collapsed;
         public string? Tooltip { get; }
         public string Label { get; }
         public bool IsSelected { get; }
         public SolidColorBrush PillBackground { get; }
+        public SolidColorBrush PillBorderBrush { get; }
+        public Thickness PillBorderThickness { get; }
         public SolidColorBrush PillForeground { get; }
         public FontWeight PillFontWeight { get; }
+        public SolidColorBrush CombineDot1Brush { get; }
+        public SolidColorBrush CombineDot2Brush { get; }
 
         public LaneOptionViewModel(
             Guid ruleId,
@@ -996,13 +1034,47 @@ public partial class MainWindow : FluentWindow
             Tooltip = tooltip;
             Label = label;
             IsSelected = selected;
+            bool dark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+
+            if (isCombine)
+            {
+                PillBorderThickness = new Thickness(1);
+                PillFontWeight = FontWeights.SemiBold;
+                if (selected)
+                {
+                    PillBackground = new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7));
+                    PillBorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+                    PillForeground = new SolidColorBrush(Colors.White);
+                    CombineDot1Brush = new SolidColorBrush(Colors.White);
+                    CombineDot2Brush = new SolidColorBrush(Color.FromRgb(0xFD, 0xE0, 0x47));
+                }
+                else
+                {
+                    PillBackground = new SolidColorBrush(dark
+                        ? Color.FromArgb(0x1A, 0x0E, 0xA5, 0xE9)
+                        : Color.FromArgb(0x1F, 0x02, 0x84, 0xC7));
+                    PillBorderBrush = new SolidColorBrush(dark
+                        ? Color.FromArgb(0x55, 0x38, 0xBD, 0xF8)
+                        : Color.FromArgb(0x66, 0x02, 0x84, 0xC7));
+                    PillForeground = new SolidColorBrush(dark
+                        ? Color.FromRgb(0x38, 0xBD, 0xF8)
+                        : Color.FromRgb(0x03, 0x69, 0xA1));
+                    CombineDot1Brush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+                    CombineDot2Brush = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+                }
+                return;
+            }
+
             SolidColorBrush accent = activeBrush ?? new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
             PillBackground = selected ? accent : new SolidColorBrush(Colors.Transparent);
-            bool dark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+            PillBorderBrush = new SolidColorBrush(Colors.Transparent);
+            PillBorderThickness = new Thickness(0);
             PillForeground = selected
                 ? new SolidColorBrush(Colors.White)
                 : new SolidColorBrush(dark ? Color.FromRgb(0x9C, 0xA3, 0xAF) : Color.FromRgb(0x47, 0x55, 0x69));
             PillFontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+            CombineDot1Brush = new SolidColorBrush(Colors.Transparent);
+            CombineDot2Brush = new SolidColorBrush(Colors.Transparent);
         }
     }
 

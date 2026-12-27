@@ -54,4 +54,5 @@
   <data name="LaneCombineTooltip" xml:space="preserve"><value>توزيع الاتصالات عبر جميع المحولات النشطة (إيثرنت، واي فاي، USB)</value></data>
   <data name="CombineActiveFormat" xml:space="preserve"><value>دمج {0} خطوط</value></data>
   <data name="CombineSingleLine" xml:space="preserve"><value>خط واحد نشط — بانتظار خط ثانٍ</value></data>
+  <data name="CombineAll" xml:space="preserve"><value>دمج الخطوط</value></data>
 </root>

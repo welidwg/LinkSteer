@@ -62,4 +62,5 @@ public static class Strings
     public static string LaneCombineTooltip => Get(nameof(LaneCombineTooltip));
     public static string CombineActiveFormat => Get(nameof(CombineActiveFormat));
     public static string CombineSingleLine => Get(nameof(CombineSingleLine));
+    public static string CombineAll => Get(nameof(CombineAll));
 }
